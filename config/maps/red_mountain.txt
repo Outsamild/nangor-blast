@@ -1,0 +1,14 @@
+; MAP TYPE C - Red Mountain (14 x 10)
+; Baris diawali ';' adalah komentar dan diabaikan loader.
+; Legenda: # Indestructible, D Destructible, R Reinforced, . jalan,
+;          P Player, E Normal Enemy, B Boss, X Exit, H Lava Tile
+##############
+#P..D...H...X#
+#.##.##.H##E.#
+#...H...H....#
+###.###.###..#
+#DE.H...D....#
+#.##.###.##H.#
+#...HE...B...#
+#E..D....H..E#
+##############

@@ -1,0 +1,51 @@
+plugins {
+    id 'application'
+}
+
+group = 'com.nangorblast'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17   // bytecode Java 17: bisa dibuild pakai JDK 17 maupun 21
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    implementation 'org.slf4j:slf4j-api:2.0.13'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+    // Lanterna untuk input keyboard real-time di CLI (dipakai F09 / Farel)
+    implementation 'com.googlecode.lanterna:lanterna:3.1.2'
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'com.nangorblast.Main'
+}
+
+run {
+    standardInput = System.in
+    workingDir = rootProject.projectDir
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed', 'skipped' }
+}
+
+// Fat jar: java -jar build/libs/nangor-blast-all.jar
+tasks.register('fatJar', Jar) {
+    archiveBaseName = 'nangor-blast-all'
+    archiveVersion = ''
+    manifest { attributes 'Main-Class': application.mainClass }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from sourceSets.main.output
+    dependsOn configurations.runtimeClasspath
+    from { configurations.runtimeClasspath.findAll { it.name.endsWith('jar') }.collect { zipTree(it) } }
+}
