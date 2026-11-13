@@ -1,0 +1,73 @@
+package com.nangorblast.map;
+
+import com.nangorblast.block.Block;
+import com.nangorblast.common.Position;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class GameMap {
+    public static final int WIDTH = 14;
+    public static final int HEIGHT = 10;
+
+    private final TerrainType[][] grid;              // [y][x]
+    private final Map<Position, Block> blocks;
+    private final List<Position> enemySpawns;
+    private Position playerSpawn;
+    private Position bossSpawn;
+    private Position exit;
+
+    public GameMap() {
+        grid = new TerrainType[HEIGHT][WIDTH];
+        for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < WIDTH; x++) {
+                grid[y][x] = TerrainType.FLOOR;      
+            }
+        }
+        blocks = new HashMap<>();
+        enemySpawns = new ArrayList<>();
+    }
+
+
+    public boolean isInside(Position p) {
+        return p.getX() >= 0 && p.getX() < WIDTH
+            && p.getY() >= 0 && p.getY() < HEIGHT;
+    }
+
+    public TerrainType getTerrain(Position p) {
+        return grid[p.getY()][p.getX()];
+    }
+
+    public Block getBlockAt(Position p) {
+        Block b = blocks.get(p);
+        if (b != null && b.isActive()) {
+            return b;
+        }
+        return null;
+    }
+
+    public boolean isWalkable(Position p) {
+        if (!isInside(p)) {
+            return false;
+        }
+        return getTerrain(p).isWalkable() && getBlockAt(p) == null;
+    }
+
+    public Position getPlayerSpawn() { return playerSpawn; }
+    public Position getBossSpawn()   { return bossSpawn; }
+    public Position getExit()        { return exit; }
+
+    public List<Position> getEnemySpawns() {
+        return Collections.unmodifiableList(enemySpawns);
+    }
+
+    void setTerrain(Position p, TerrainType t) { grid[p.getY()][p.getX()] = t; }
+    void addBlock(Block b)                      { blocks.put(b.getPosition(), b); }
+    void addEnemySpawn(Position p)              { enemySpawns.add(p); }
+    void setPlayerSpawn(Position p)             { playerSpawn = p; }
+    void setBossSpawn(Position p)               { bossSpawn = p; }
+    void setExit(Position p)                    { exit = p; }
+}
