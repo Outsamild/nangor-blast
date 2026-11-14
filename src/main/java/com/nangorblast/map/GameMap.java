@@ -16,6 +16,7 @@ public class GameMap {
     private final TerrainType[][] grid;              // [y][x]
     private final Map<Position, Block> blocks;
     private final List<Position> enemySpawns;
+    private final Map<Position, LavaTile> lavaTiles;
     private Position playerSpawn;
     private Position bossSpawn;
     private Position exit;
@@ -29,6 +30,7 @@ public class GameMap {
         }
         blocks = new HashMap<>();
         enemySpawns = new ArrayList<>();
+        lavaTiles = new HashMap<>();
     }
 
 
@@ -56,6 +58,24 @@ public class GameMap {
         return getTerrain(p).isWalkable() && getBlockAt(p) == null;
     }
 
+        /** Lava di posisi p, atau null kalau tile itu bukan lava. */
+    public LavaTile getLavaAt(Position p) {
+        return lavaTiles.get(p);
+    }
+
+    /** Apakah tile p sedang berbahaya (lava ERUPTING)? Dipakai Player (Visakha). */
+    public boolean isDangerous(Position p) {
+        LavaTile lava = getLavaAt(p);
+        return lava != null && lava.isDangerous();
+    }
+
+    /** Dipanggil game loop (Farel) setiap tick; TIDAK dipanggil saat pause. */
+    public void updateMechanics(double delta) {
+        for (LavaTile lava : lavaTiles.values()) {
+            lava.update(delta);
+        }
+    }
+
     public Position getPlayerSpawn() { return playerSpawn; }
     public Position getBossSpawn()   { return bossSpawn; }
     public Position getExit()        { return exit; }
@@ -70,4 +90,8 @@ public class GameMap {
     void setPlayerSpawn(Position p)             { playerSpawn = p; }
     void setBossSpawn(Position p)               { bossSpawn = p; }
     void setExit(Position p)                    { exit = p; }
+    void addLava(Position p) {
+        setTerrain(p, TerrainType.LAVA);
+        lavaTiles.put(p, new LavaTile(p));
+    }
 }

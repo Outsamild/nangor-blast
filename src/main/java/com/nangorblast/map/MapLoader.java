@@ -51,7 +51,7 @@ public final class MapLoader {
                         map.setTerrain(p, TerrainType.EXIT);
                         map.setExit(p);
                     }
-                    case 'H' -> map.setTerrain(p, TerrainType.LAVA);
+                    case 'H' -> map.addLava(p);
                     default -> throw new InvalidMapException("Simbol tidak dikenal '" + c
                             + "' di baris " + (y + 1) + " kolom " + (x + 1));
                 }
