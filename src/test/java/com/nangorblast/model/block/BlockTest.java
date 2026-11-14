@@ -1,7 +1,7 @@
-package com.nangorblast.block;
+package com.nangorblast.model.block;
 
-import com.nangorblast.common.BombType;
-import com.nangorblast.common.Position;
+import com.nangorblast.model.common.BombType;
+import com.nangorblast.model.common.Position;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

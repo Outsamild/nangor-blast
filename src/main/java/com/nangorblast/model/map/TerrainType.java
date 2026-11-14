@@ -1,4 +1,4 @@
-package com.nangorblast.map;
+package com.nangorblast.model.map;
 
 public final class TerrainType {
     public static final TerrainType FLOOR = new TerrainType('.', true);

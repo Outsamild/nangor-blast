@@ -1,4 +1,4 @@
-package com.nangorblast.map;
+package com.nangorblast.model.map;
 
 public class InvalidMapException extends Exception {
 

@@ -1,7 +1,7 @@
-package com.nangorblast.map;
+package com.nangorblast.model.map;
 
-import com.nangorblast.block.Block;
-import com.nangorblast.common.Position;
+import com.nangorblast.model.block.Block;
+import com.nangorblast.model.common.Position;
 
 import java.util.ArrayList;
 import java.util.Collections;

@@ -1,6 +1,6 @@
-package com.nangorblast.map;
+package com.nangorblast.model.map;
 
-import com.nangorblast.common.Position;
+import com.nangorblast.model.common.Position;
 
 /** Satu Lava Tile dengan siklus DORMANT -> WARNING -> ERUPTING. */
 public class LavaTile {

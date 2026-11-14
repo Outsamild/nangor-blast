@@ -21,7 +21,11 @@ main        ← hanya hasil yang sudah stabil (rilis Milestone)
 
 ## 2. Aturan Kode
 
-- Package dasar `com.nangorblast`. Satu fitur = satu package (misal `com.nangorblast.map`).
+- Package dasar `com.nangorblast`, memakai struktur **MVC**:
+    - `model/` → logika & data game. Satu fitur = satu sub-package (misal `com.nangorblast.model.map`)
+    - `view/` → tampilan (CLI sekarang, GUI nanti)
+    - `controller/` → input keyboard & game loop
+- Kelas di `model/` **dilarang** memakai `System.out.println` atau membaca input. Semua tampilan lewat `view/`.
 - Logging pakai SLF4J (`LoggerFactory.getLogger(...)`), jangan `System.out.println`
   untuk debug. Beri nama thread yang jelas, misal `new Thread(task, "enemy-loop")`.
 - Angka dari spesifikasi (durasi, batas maksimum, peluang, ukuran map) dikumpulkan

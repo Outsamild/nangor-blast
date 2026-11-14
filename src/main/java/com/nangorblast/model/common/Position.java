@@ -1,4 +1,4 @@
-package com.nangorblast.common;
+package com.nangorblast.model.common;
 
 import java.util.Objects;
 

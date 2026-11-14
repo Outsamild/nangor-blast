@@ -35,14 +35,19 @@ Catatan:
 ## Struktur Repository
 
 ```
-src/main/java/com/nangorblast/   Kode program (Main.java sebagai entry point)
-src/main/resources/              Konfigurasi logging
-src/test/java/com/nangorblast/   Unit test
-config/maps/                     File map (.txt)
-doc/                             Dokumen PDF (class diagram, buklet, log activity)
-build.gradle, settings.gradle    Konfigurasi Gradle
-Makefile                         Jalan pintas perintah build/run/test
+src/main/java/com/nangorblast/
+  model/                        Logika & data game (block, map, common, nanti player, bomb, enemy)
+  view/                         Tampilan (CLI sekarang, GUI Swing nanti)
+  controller/                   Input keyboard & game loop
+  Main.java                     Entry point
+src/main/resources/             Konfigurasi logging
+src/test/java/com/nangorblast/  Unit test (struktur package sama dengan main)
+config/maps/                    File map (.txt)
+doc/                            Dokumen PDF (class diagram, buklet, log activity)
+build.gradle, settings.gradle   Konfigurasi Gradle
+Makefile                        Jalan pintas perintah build/run/test
 ```
+Proyek menggunakan arsitektur MVC agar tampilan CLI dapat diganti GUI tanpa mengubah logika game.
 
 ## Pembagian Tugas
 

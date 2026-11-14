@@ -1,4 +1,4 @@
-package com.nangorblast.map;
+package com.nangorblast.model.map;
 
 /** Status Lava Tile Red Mountain (F07.3.3). */
 public final class LavaState {

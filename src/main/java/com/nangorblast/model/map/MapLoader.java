@@ -1,9 +1,9 @@
-package com.nangorblast.map;
+package com.nangorblast.model.map;
 
-import com.nangorblast.block.DestructibleBlock;
-import com.nangorblast.block.IndestructibleBlock;
-import com.nangorblast.block.ReinforcedBlock;
-import com.nangorblast.common.Position;
+import com.nangorblast.model.block.DestructibleBlock;
+import com.nangorblast.model.block.IndestructibleBlock;
+import com.nangorblast.model.block.ReinforcedBlock;
+import com.nangorblast.model.common.Position;
 
 import java.io.IOException;
 import java.nio.file.Files;
