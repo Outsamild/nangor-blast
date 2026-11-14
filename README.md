@@ -61,10 +61,10 @@ Makefile                         Jalan pintas perintah build/run/test
 | F01 | Player | Visakha | ⬜ Belum |
 | F02 | Bomb | Visakha | ⬜ Belum |
 | F03 | Explosion | Visakha | ⬜ Belum |
-| F04 | Block | Syaamil | ⬜ Belum |
+| F04 | Block | Syaamil | 🟨 semua aturan Block selesai, kecuali penyimpanan power-up |
 | F05 | Enemy | Melisa | ⬜ Belum |
 | F06 | Power-Up | Syaamil | ⬜ Belum |
-| F07 | Map (Red Mountain + Lava) | Syaamil | ⬜ Belum |
+| F07 | Map (Red Mountain + Lava) | Syaamil | ✅ Selesai |
 | F08 | Score | Farel | ⬜ Belum |
 | F09 | Game Flow | Farel | ⬜ Belum |
 | B01 | GUI (Swing) | Syaamil | ⬜ Belum |
@@ -79,24 +79,28 @@ Keterangan: ⬜ Belum · 🟨 Sedang dikerjakan · ✅ Selesai
 
 | Konsep | Contoh di kode |
 |---|---|
-| Inheritance | Akan diisi |
-| Abstract Class / Interface | Akan diisi |
-| Polymorphism | Akan diisi |
-| Generics | Akan diisi |
-| Exceptions | Akan diisi |
-| Collections | Akan diisi |
-| Concurrency | Akan diisi |
+| Inheritance | `IndestructibleBlock`, `DestructibleBlock`, `ReinforcedBlock` `extends Block`; `InvalidMapException extends Exception` |
+| Abstract Class / Interface | `Block` (abstract) dengan method abstrak `canBeDestroyedBy(BombType)` |
+| Polymorphism | Override `canBeDestroyedBy` di tiap jenis block; `Block.hitBy()` memanggil versi yang sesuai tanpa tahu jenis block-nya |
+| Generics | `Map<Position, Block>`, `Map<Position, LavaTile>`, `List<Position>` di `GameMap` |
+| Exceptions | `InvalidMapException` (checked) dilempar `MapLoader` saat file map tidak valid; `IOException` saat file tidak terbaca |
+| Collections | `HashMap` (block & lava per posisi), `ArrayList` (spawn enemy), `Collections.unmodifiableList` |
+| Concurrency | Method `synchronized` di `LavaTile` untuk mencegah race condition antara thread game loop (`update`) dan thread pembaca (`isDangerous`) |
 
-## Design Pattern (minimal 2)
+## Design Pattern
 
 | Pattern | Contoh di kode |
 |---|---|
-| Akan diisi | Akan diisi |
+| Template Method | `Block.hitBy()` menentukan alur (cek aktif → tanya `canBeDestroyedBy` → nonaktifkan); langkah `canBeDestroyedBy` diisi oleh kelas anak |
+| Typesafe Enum | `BombType`, `TerrainType`, `LavaState`: constructor `private` + konstanta `public static final`, sehingga hanya ada satu objek per nilai |
+| State | `LavaTile` berpindah status `DORMANT → WARNING → ERUPTING` lewat `LavaState.next()`; perilaku (berbahaya/tidak, durasi) ditentukan oleh status saat ini |
 
-## SOLID Principles (minimal 3)
+## SOLID Principles
 
 | Prinsip | Contoh di kode |
 |---|---|
-| Akan diisi | Akan diisi |
+| Single Responsibility | `MapLoader` hanya membaca file, `GameMap` hanya menyimpan papan, `LavaTile` hanya mengurus siklus satu lava |
+| Open/Closed | Jenis block baru cukup dibuat sebagai kelas anak `Block` baru, tanpa mengubah `Block` maupun `Explosion` |
+| Liskov Substitution | Semua jenis block bisa dipakai lewat tipe `Block` (terbukti di `BlockTest` yang memakai variabel bertipe `Block`) |
 
 Panduan kolaborasi (branching, kontrak antar-paket): lihat [CONTRIBUTING.md](CONTRIBUTING.md).
