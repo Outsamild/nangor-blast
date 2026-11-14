@@ -1,4 +1,4 @@
-package com.nangorblast.common;
+package com.nangorblast.model.common;
 
 public final class BombType {
     public static final BombType NORMAL = new BombType("Normal");

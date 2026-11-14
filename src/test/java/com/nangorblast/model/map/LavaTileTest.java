@@ -1,6 +1,6 @@
-package com.nangorblast.map;
+package com.nangorblast.model.map;
 
-import com.nangorblast.common.Position;
+import com.nangorblast.model.common.Position;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;

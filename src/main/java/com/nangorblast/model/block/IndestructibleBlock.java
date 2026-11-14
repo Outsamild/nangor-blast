@@ -1,7 +1,7 @@
-package com.nangorblast.block;
+package com.nangorblast.model.block;
 
-import com.nangorblast.common.Position;
-import com.nangorblast.common.BombType;
+import com.nangorblast.model.common.Position;
+import com.nangorblast.model.common.BombType;
 
 public class IndestructibleBlock extends Block {
     public IndestructibleBlock(Position position) {
