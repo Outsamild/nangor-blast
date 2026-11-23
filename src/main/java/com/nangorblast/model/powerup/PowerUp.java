@@ -14,10 +14,6 @@ public class PowerUp {
         this.active = true;          // baru muncul = masih tersedia
     }
 
-    /**
-     * Diambil oleh penerima (F06.3 aturan 1-2).
-     * @return true bila efek berhasil diterapkan, false bila sudah diambil sebelumnya
-     */
     public boolean collect(PowerUpReceiver receiver) {
         if (!active) {
             return false;

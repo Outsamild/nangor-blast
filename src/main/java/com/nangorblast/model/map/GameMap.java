@@ -6,6 +6,7 @@ import com.nangorblast.model.powerup.PowerUp;
 import com.nangorblast.model.powerup.PowerUpReceiver;
 import com.nangorblast.model.common.BombType;
 import com.nangorblast.model.powerup.PowerUpSpawner;
+import com.nangorblast.model.powerup.PowerUpType;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,6 +26,7 @@ public class GameMap {
     private Position playerSpawn;
     private Position bossSpawn;
     private Position exit;
+    private Position hiddenRemote;
 
     public GameMap() {
         grid = new TerrainType[HEIGHT][WIDTH];
@@ -113,7 +115,11 @@ public class GameMap {
         }
         boolean destroyed = b.hitBy(type);
         if (destroyed && b.canDropPowerUp()) {
-            spawner.trySpawn(p).ifPresent(this::addPowerUp);
+            if (p.equals(hiddenRemote)) {
+                addPowerUp(new PowerUp(p, PowerUpType.REMOTE_DETONATOR));   // pasti muncul
+            } else {
+                spawner.trySpawn(p).ifPresent(this::addPowerUp);
+            }
         }
         return destroyed;
     }
@@ -128,17 +134,19 @@ public class GameMap {
     public Position getPlayerSpawn() { return playerSpawn; }
     public Position getBossSpawn()   { return bossSpawn; }
     public Position getExit()        { return exit; }
+    public Position getHiddenRemote() { return hiddenRemote; }
 
     public List<Position> getEnemySpawns() {
         return Collections.unmodifiableList(enemySpawns);
     }
 
-    void setTerrain(Position p, TerrainType t) { grid[p.getY()][p.getX()] = t; }
+    void setTerrain(Position p, TerrainType t)  { grid[p.getY()][p.getX()] = t; }
     void addBlock(Block b)                      { blocks.put(b.getPosition(), b); }
     void addEnemySpawn(Position p)              { enemySpawns.add(p); }
     void setPlayerSpawn(Position p)             { playerSpawn = p; }
     void setBossSpawn(Position p)               { bossSpawn = p; }
     void setExit(Position p)                    { exit = p; }
+    void setHiddenRemote(Position p)            { hiddenRemote = p; }
     void addLava(Position p) {
         setTerrain(p, TerrainType.LAVA);
         lavaTiles.put(p, new LavaTile(p));

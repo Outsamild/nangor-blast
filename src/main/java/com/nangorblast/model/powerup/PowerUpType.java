@@ -60,6 +60,16 @@ public abstract class PowerUpType {
         return ALL;
     }
 
+    /** Jenis Power-Up untuk simbol map c (F07.2), misalnya 'r' -> REMOTE_DETONATOR. */
+    public static PowerUpType fromSymbol(char c) {
+        for (PowerUpType t : ALL) {
+            if (t.getSymbol() == c) {
+                return t;
+            }
+        }
+        return null;                     
+    }
+
     public String getName() {
         return name;
     }
