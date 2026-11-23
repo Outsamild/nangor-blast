@@ -32,4 +32,8 @@ public abstract class Block {
         }
         return false;
     }
+
+    public boolean canDropPowerUp() {
+        return false;       
+    }
 }
