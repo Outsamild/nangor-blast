@@ -4,6 +4,8 @@ import com.nangorblast.model.block.Block;
 import com.nangorblast.model.common.Position;
 import com.nangorblast.model.powerup.PowerUp;
 import com.nangorblast.model.powerup.PowerUpReceiver;
+import com.nangorblast.model.common.BombType;
+import com.nangorblast.model.powerup.PowerUpSpawner;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -97,6 +99,23 @@ public class GameMap {
             powerUps.remove(p);            // aturan 2: hapus dari map
         }
         return taken;
+    }
+
+    /**
+     * Dipanggil Explosion (Visakha) untuk tile p yang terkena ledakan.
+     * Bila block hancur dan boleh menjatuhkan Power-Up, spawner menentukan (30%).
+     * @return true bila ada block yang hancur
+     */
+    public boolean hitBlockAt(Position p, BombType type, PowerUpSpawner spawner) {
+        Block b = getBlockAt(p);
+        if (b == null) {
+            return false;
+        }
+        boolean destroyed = b.hitBy(type);
+        if (destroyed && b.canDropPowerUp()) {
+            spawner.trySpawn(p).ifPresent(this::addPowerUp);
+        }
+        return destroyed;
     }
 
     /** Dipanggil game loop (Farel) setiap tick; TIDAK dipanggil saat pause. */

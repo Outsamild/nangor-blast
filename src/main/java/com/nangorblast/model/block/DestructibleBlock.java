@@ -12,4 +12,9 @@ public class DestructibleBlock extends Block {
     public boolean canBeDestroyedBy(BombType type) {
         return true;
     }
+
+    @Override
+    public boolean canDropPowerUp() {
+        return true;
+}
 }
