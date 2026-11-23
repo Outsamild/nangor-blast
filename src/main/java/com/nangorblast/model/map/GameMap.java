@@ -2,6 +2,8 @@ package com.nangorblast.model.map;
 
 import com.nangorblast.model.block.Block;
 import com.nangorblast.model.common.Position;
+import com.nangorblast.model.powerup.PowerUp;
+import com.nangorblast.model.powerup.PowerUpReceiver;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,6 +19,7 @@ public class GameMap {
     private final Map<Position, Block> blocks;
     private final List<Position> enemySpawns;
     private final Map<Position, LavaTile> lavaTiles;
+    private final Map<Position, PowerUp> powerUps;
     private Position playerSpawn;
     private Position bossSpawn;
     private Position exit;
@@ -29,6 +32,7 @@ public class GameMap {
             }
         }
         blocks = new HashMap<>();
+        powerUps = new HashMap<>();
         enemySpawns = new ArrayList<>();
         lavaTiles = new HashMap<>();
     }
@@ -69,6 +73,32 @@ public class GameMap {
         return lava != null && lava.isDangerous();
     }
 
+    /** Power-Up yang masih tersedia di posisi p, atau null. */
+    public PowerUp getPowerUpAt(Position p) {
+        PowerUp pu = powerUps.get(p);
+        if (pu != null && pu.isActive()) {
+            return pu;
+        }
+        return null;
+    }
+
+    /**
+     * Dipanggil game loop saat Player masuk tile p (F06.3 aturan 1-2).
+     * Hanya menerima PowerUpReceiver, jadi enemy tidak bisa mengambil (aturan 3).
+     * @return true bila ada Power-Up yang diambil
+     */
+    public boolean collectPowerUpAt(Position p, PowerUpReceiver receiver) {
+        PowerUp pu = getPowerUpAt(p);
+        if (pu == null) {
+            return false;
+        }
+        boolean taken = pu.collect(receiver);
+        if (taken) {
+            powerUps.remove(p);            // aturan 2: hapus dari map
+        }
+        return taken;
+    }
+
     /** Dipanggil game loop (Farel) setiap tick; TIDAK dipanggil saat pause. */
     public void updateMechanics(double delta) {
         for (LavaTile lava : lavaTiles.values()) {
@@ -94,4 +124,5 @@ public class GameMap {
         setTerrain(p, TerrainType.LAVA);
         lavaTiles.put(p, new LavaTile(p));
     }
+    void addPowerUp(PowerUp pu) { powerUps.put(pu.getPosition(), pu); }
 }
