@@ -67,14 +67,14 @@ Proyek menggunakan arsitektur MVC agar tampilan CLI dapat diganti GUI tanpa meng
 | F02 | Bomb | Visakha | ⬜ Belum |
 | F03 | Explosion | Visakha | ⬜ Belum |
 | F04 | Block | Syaamil | 🟨 semua aturan Block selesai, kecuali penyimpanan power-up |
-| F05 | Enemy | Melisa | ⬜ Belum |
+| F05 | Enemy | Melisa | ✅ Selesai |
 | F06 | Power-Up | Syaamil | ⬜ Belum |
 | F07 | Map (Red Mountain + Lava) | Syaamil | ✅ Selesai |
 | F08 | Score | Farel | ⬜ Belum |
 | F09 | Game Flow | Farel | ⬜ Belum |
 | B01 | GUI (Swing) | Syaamil | ⬜ Belum |
 | B02 | Bomb Kick | Visakha | ⬜ Belum |
-| B03 | Map Maker | Melisa | ⬜ Belum |
+| B03 | Map Maker | Melisa | ✅ Selesai |
 | B04 | Local Multiplayer | Farel | ⬜ Belum |
 | B05 | Design Pattern | Semua | ⬜ Belum |
 
