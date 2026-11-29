@@ -1,0 +1,26 @@
+package com.nangorblast.model.common;
+
+/**
+ * Angka-angka dari spesifikasi (sesuai CONTRIBUTING: tidak ada magic number di tengah kode).
+ * Bagian F02/F03 akan ditambahkan di PR berikutnya.
+ */
+public final class GameConstants {
+
+    private GameConstants() { }
+
+    // ---------------- F01 Player ----------------
+    public static final int START_LIVES = 3;
+    public static final int MAX_LIVES = 5;
+    public static final int START_BOMB_CAPACITY = 1;
+    public static final int MAX_BOMB_CAPACITY = 3;
+    public static final int START_BLAST_RANGE = 1;
+    public static final int MAX_BLAST_RANGE = 5;
+    /** Kecepatan dasar (tile per detik). Spesifikasi tidak menyebut angka; disepakati tim. */
+    public static final double BASE_SPEED = 4.0;
+    /** Speed Up maksimal +100% dari kecepatan awal (F06.2). */
+    public static final double MAX_SPEED_BONUS = 1.0;
+    public static final double RESPAWN_INVULNERABLE_SECONDS = 1.5;
+
+    /** Toleransi galat floating-point untuk timer (0.25 - 5 x 0.05 tidak persis 0). */
+    public static final double TIME_EPSILON = 1e-9;
+}
