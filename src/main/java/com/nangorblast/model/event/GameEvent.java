@@ -1,16 +1,18 @@
 package com.nangorblast.model.event;
 
+import com.nangorblast.model.bomb.Bomb;
+import com.nangorblast.model.common.BombType;
 import com.nangorblast.model.common.Position;
 import com.nangorblast.model.player.Player;
 import com.nangorblast.model.powerup.PowerUpType;
 
 /**
- * Event dari modul Player. Modul lain (Game Flow, Score, View) cukup subscribe ke
+ * Event dari modul Player dan Bomb. Modul lain (Game Flow, Score, View) cukup subscribe ke
  * {@link EventBus}, tanpa dipanggil langsung oleh kode player (Observer pattern).
  *
  * Setiap jenis event adalah static nested class di dalam interface ini (kelas yang
  * dideklarasikan di dalam interface otomatis public static), sehingga semua event
- * terkelompok di satu tempat. Event Bomb dan Explosion ditambahkan di PR F02/F03.
+ * terkelompok di satu tempat. Event Explosion ditambahkan di PR F03.
  */
 public interface GameEvent {
 
@@ -99,5 +101,44 @@ public interface GameEvent {
 
         public Player getPlayer() { return player; }
         public String getMessage() { return message; }
+    }
+
+    /** F02.3.2: jenis bomb yang dipilih berubah (view menampilkannya, F02.3 poin 3). */
+    final class BombTypeSelected implements GameEvent {
+        private final Player player;
+        private final BombType type;
+
+        public BombTypeSelected(Player player, BombType type) {
+            this.player = player;
+            this.type = type;
+        }
+
+        public Player getPlayer() { return player; }
+        public BombType getType() { return type; }
+    }
+
+    /** F02.3.1: bomb dipasang. */
+    final class BombPlaced implements GameEvent {
+        private final Player player;
+        private final Bomb bomb;
+
+        public BombPlaced(Player player, Bomb bomb) {
+            this.player = player;
+            this.bomb = bomb;
+        }
+
+        public Player getPlayer() { return player; }
+        public Bomb getBomb() { return bomb; }
+    }
+
+    /** Bomb meledak (fuse habis, DETONATE, atau terkena ledakan lain). */
+    final class BombDetonated implements GameEvent {
+        private final Bomb bomb;
+
+        public BombDetonated(Bomb bomb) {
+            this.bomb = bomb;
+        }
+
+        public Bomb getBomb() { return bomb; }
     }
 }
