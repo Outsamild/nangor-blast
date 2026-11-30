@@ -51,7 +51,6 @@ public abstract class Enemy implements Damageable, Updatable {
         return true;
     }
 
-    @Override
-    public void update(double delta, GameMap map);
+    /** Dipanggil game loop setiap tick; tiap jenis musuh menentukan geraknya sendiri. */
     public abstract void update(double delta, GameMap map);
 }
