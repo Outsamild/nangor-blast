@@ -38,6 +38,9 @@ public final class GameConstants {
     /** Kecepatan bomb yang ditendang (tile per detik). Spesifikasi tidak menyebut angka; disepakati tim. */
     public static final double KICK_SPEED = 8.0;
 
+    // ---------------- F00 Game ----------------
+    public static final double GAME_TIME_SECONDS = 300.0;
+
     /** Toleransi galat floating-point untuk timer (0.25 - 5 x 0.05 tidak persis 0). */
     public static final double TIME_EPSILON = 1e-9;
 }
