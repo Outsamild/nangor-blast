@@ -2,7 +2,7 @@ package com.nangorblast.model.common;
 
 /**
  * Angka-angka dari spesifikasi (sesuai CONTRIBUTING: tidak ada magic number di tengah kode).
- * Bagian F03 akan ditambahkan di PR berikutnya.
+ * Bagian B02 (Bomb Kick) akan ditambahkan di PR berikutnya.
  */
 public final class GameConstants {
 
@@ -29,6 +29,10 @@ public final class GameConstants {
     /** Damage Normal Bomb dan Remote Bomb ke boss yang sedang rentan. */
     public static final int DEFAULT_BOSS_DAMAGE = 1;
     public static final int PUMPED_BOSS_DAMAGE = 2;
+
+    // ---------------- F03 Explosion ----------------
+    /** Lama api ledakan menyala (F03.2 poin 1). */
+    public static final double EXPLOSION_SECONDS = 0.5;
 
     /** Toleransi galat floating-point untuk timer (0.25 - 5 x 0.05 tidak persis 0). */
     public static final double TIME_EPSILON = 1e-9;

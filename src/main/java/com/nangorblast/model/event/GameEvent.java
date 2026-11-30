@@ -3,16 +3,18 @@ package com.nangorblast.model.event;
 import com.nangorblast.model.bomb.Bomb;
 import com.nangorblast.model.common.BombType;
 import com.nangorblast.model.common.Position;
+import com.nangorblast.model.enemy.Enemy;
+import com.nangorblast.model.explosion.Explosion;
 import com.nangorblast.model.player.Player;
 import com.nangorblast.model.powerup.PowerUpType;
 
 /**
- * Event dari modul Player dan Bomb. Modul lain (Game Flow, Score, View) cukup subscribe ke
+ * Event dari modul Player, Bomb, dan Explosion. Modul lain (Game Flow, Score, View) cukup subscribe ke
  * {@link EventBus}, tanpa dipanggil langsung oleh kode player (Observer pattern).
  *
  * Setiap jenis event adalah static nested class di dalam interface ini (kelas yang
  * dideklarasikan di dalam interface otomatis public static), sehingga semua event
- * terkelompok di satu tempat. Event Explosion ditambahkan di PR F03.
+ * terkelompok di satu tempat.
  */
 public interface GameEvent {
 
@@ -140,5 +142,55 @@ public interface GameEvent {
         }
 
         public Bomb getBomb() { return bomb; }
+    }
+
+    /** F03: ledakan muncul. */
+    final class ExplosionStarted implements GameEvent {
+        private final Explosion explosion;
+
+        public ExplosionStarted(Explosion explosion) {
+            this.explosion = explosion;
+        }
+
+        public Explosion getExplosion() { return explosion; }
+    }
+
+    /** F03: api ledakan padam setelah 0,5 detik. */
+    final class ExplosionEnded implements GameEvent {
+        private final Explosion explosion;
+
+        public ExplosionEnded(Explosion explosion) {
+            this.explosion = explosion;
+        }
+
+        public Explosion getExplosion() { return explosion; }
+    }
+
+    /** F03: block hancur oleh ledakan. */
+    final class BlockDestroyed implements GameEvent {
+        private final Position at;
+        private final BombType cause;
+
+        public BlockDestroyed(Position at, BombType cause) {
+            this.at = at;
+            this.cause = cause;
+        }
+
+        public Position getAt() { return at; }
+        public BombType getCause() { return cause; }
+    }
+
+    /** F03: Normal Enemy atau Boss kalah karena ledakan; Score menambah enemy.getScoreValue(). */
+    final class EnemyDefeated implements GameEvent {
+        private final Enemy enemy;
+        private final Player byPlayer;
+
+        public EnemyDefeated(Enemy enemy, Player byPlayer) {
+            this.enemy = enemy;
+            this.byPlayer = byPlayer;
+        }
+
+        public Enemy getEnemy() { return enemy; }
+        public Player getByPlayer() { return byPlayer; }
     }
 }

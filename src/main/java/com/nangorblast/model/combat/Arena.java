@@ -6,7 +6,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import com.nangorblast.model.common.Damageable;
 import com.nangorblast.model.common.Position;
 import com.nangorblast.model.enemy.Enemy;
 import com.nangorblast.model.map.GameMap;
@@ -65,14 +64,20 @@ public class Arena {
         return false;
     }
 
-    /** Semua player dan enemy aktif di tile p (target ledakan). */
-    public List<Damageable> damageablesAt(Position p) {
-        List<Damageable> result = new ArrayList<>();
+    /** Player yang masih hidup di tile p (target ledakan, F03). */
+    public List<Player> playersAt(Position p) {
+        List<Player> result = new ArrayList<>();
         for (Player pl : players) {
             if (pl.isAlive() && pl.getPosition().equals(p)) {
                 result.add(pl);
             }
         }
+        return result;
+    }
+
+    /** Normal Enemy dan Boss yang masih aktif di tile p (target ledakan, F03). */
+    public List<Enemy> enemiesAt(Position p) {
+        List<Enemy> result = new ArrayList<>();
         for (Enemy e : enemies) {
             if (e.isActive() && p.equals(e.getPosition())) {
                 result.add(e);
