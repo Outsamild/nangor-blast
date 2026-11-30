@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+import com.nangorblast.model.bomb.BombManager;
+import com.nangorblast.model.common.BombType;
 import com.nangorblast.model.common.Direction;
 import com.nangorblast.model.common.GameActionException;
 import com.nangorblast.model.event.EventBus;
@@ -19,7 +21,8 @@ import com.nangorblast.model.player.PlayerController;
  *
  * Default: gerak bisa dengan WASD maupun tombol panah. Untuk B04 (dua pemain di satu keyboard),
  * pakai {@link #wasd} untuk pemain 1 dan {@link #arrows} untuk pemain 2 supaya tombolnya tidak bentrok.
- * PR F02 menambahkan tombol bomb (B, N/E/R, Q) lewat bind().
+ * Tombol bomb dipasang lewat {@link #bindBombKeys(BombManager)}: B pasang, N/E/R pilih
+ * Normal/Pumped/Remote, Q detonate.
  */
 public class KeyBindings {
 
@@ -48,6 +51,18 @@ public class KeyBindings {
     /** Gerak hanya dengan tombol panah. */
     public static KeyBindings arrows(PlayerController controller, EventBus<GameEvent> bus) {
         return new KeyBindings(bus).bindArrows(controller);
+    }
+
+    /**
+     * Tambahkan tombol bomb: B pasang bomb (F02.3.1), N/E/R pilih Normal/Pumped/Remote
+     * (F02.3.2), Q detonate Remote Bomb (F02.3.3).
+     */
+    public KeyBindings bindBombKeys(BombManager bombs) {
+        return bind('b', new PlaceBombCommand(bombs))
+                .bind('n', new SelectBombTypeCommand(bombs, BombType.NORMAL))
+                .bind('e', new SelectBombTypeCommand(bombs, BombType.PUMPED))
+                .bind('r', new SelectBombTypeCommand(bombs, BombType.REMOTE))
+                .bind('q', new DetonateRemoteCommand(bombs));
     }
 
     private KeyBindings bindArrows(PlayerController controller) {
