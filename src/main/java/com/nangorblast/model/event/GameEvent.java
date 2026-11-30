@@ -2,6 +2,7 @@ package com.nangorblast.model.event;
 
 import com.nangorblast.model.bomb.Bomb;
 import com.nangorblast.model.common.BombType;
+import com.nangorblast.model.common.Direction;
 import com.nangorblast.model.common.Position;
 import com.nangorblast.model.enemy.Enemy;
 import com.nangorblast.model.explosion.Explosion;
@@ -192,5 +193,22 @@ public interface GameEvent {
 
         public Enemy getEnemy() { return enemy; }
         public Player getByPlayer() { return byPlayer; }
+    }
+
+    /** B02: bomb ditendang dan mulai meluncur. */
+    final class BombKicked implements GameEvent {
+        private final Player player;
+        private final Bomb bomb;
+        private final Direction direction;
+
+        public BombKicked(Player player, Bomb bomb, Direction direction) {
+            this.player = player;
+            this.bomb = bomb;
+            this.direction = direction;
+        }
+
+        public Player getPlayer() { return player; }
+        public Bomb getBomb() { return bomb; }
+        public Direction getDirection() { return direction; }
     }
 }

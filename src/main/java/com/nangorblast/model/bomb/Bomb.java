@@ -1,9 +1,11 @@
 package com.nangorblast.model.bomb;
 
 import static com.nangorblast.model.common.GameConstants.DEFAULT_BOSS_DAMAGE;
+import static com.nangorblast.model.common.GameConstants.KICK_SPEED;
 import static com.nangorblast.model.common.GameConstants.TIME_EPSILON;
 
 import com.nangorblast.model.common.BombType;
+import com.nangorblast.model.common.Direction;
 import com.nangorblast.model.common.Position;
 import com.nangorblast.model.common.Positioned;
 import com.nangorblast.model.player.Player;
@@ -19,8 +21,11 @@ import com.nangorblast.model.player.Player;
  * Block.canBeDestroyedBy(BombType) milik modul Block. Dengan begitu aturan
  * "Reinforced hanya hancur oleh Pumped" cukup ditulis di satu tempat.
  *
- * State yang berubah (fuse, triggered, exploded) diakses lewat method synchronized karena
- * dibaca thread game loop dan thread tampilan.
+ * Bomb yang sudah dipasang tidak bisa dipindahkan, kecuali ditendang (B02 Bomb Kick):
+ * posisi hanya diubah oleh BombManager saat bomb meluncur.
+ *
+ * State yang berubah (posisi, fuse, triggered, exploded, luncuran) diakses lewat method
+ * synchronized karena dibaca thread game loop dan thread tampilan.
  */
 public abstract class Bomb implements Positioned {
 
@@ -28,12 +33,16 @@ public abstract class Bomb implements Positioned {
 
     private final int id;
     private final Player owner;
-    private final Position position;
+    private Position position;
     private final int blastRange;
     private final double fuseTime;
     private double fuseRemaining;
     private boolean triggered;
     private boolean exploded;
+
+    // B02 Bomb Kick: arah luncuran (null bila diam) dan sisa waktu sebelum bergeser satu tile
+    private Direction slideDirection;
+    private double slideCooldown;
 
     /**
      * @param fuseTime lama fuse dalam detik; Double.POSITIVE_INFINITY untuk bomb tanpa fuse (Remote)
@@ -98,6 +107,7 @@ public abstract class Bomb implements Positioned {
             return false;
         }
         exploded = true;
+        slideDirection = null; // bomb yang meledak berhenti meluncur
         return true;
     }
 
@@ -106,18 +116,58 @@ public abstract class Bomb implements Positioned {
         return !exploded;
     }
 
+    // ================= B02 Bomb Kick =================
+
+    synchronized void startSliding(Direction direction) {
+        slideDirection = direction;
+        slideCooldown = 1.0 / KICK_SPEED;
+    }
+
+    synchronized void stopSliding() {
+        slideDirection = null;
+    }
+
+    /** Bomb sedang meluncur karena ditendang. */
+    public synchronized boolean isSliding() {
+        return slideDirection != null;
+    }
+
+    synchronized Direction getSlideDirection() {
+        return slideDirection;
+    }
+
+    /**
+     * Majukan waktu luncuran.
+     * @return true bila sudah waktunya bergeser satu tile
+     */
+    synchronized boolean advanceSlide(double delta) {
+        if (slideDirection == null) {
+            return false;
+        }
+        slideCooldown -= delta;
+        if (slideCooldown <= TIME_EPSILON) {
+            slideCooldown += 1.0 / KICK_SPEED;
+            return true;
+        }
+        return false;
+    }
+
+    synchronized void moveTo(Position p) {
+        position = p;
+    }
+
     // ================= getter =================
 
     public int getId() { return id; }
     public Player getOwner() { return owner; }
     @Override
-    public Position getPosition() { return position; }
+    public synchronized Position getPosition() { return position; }
     public int getBlastRange() { return blastRange; }
     public double getFuseTime() { return fuseTime; }
     public synchronized double getFuseRemaining() { return fuseRemaining; }
 
     @Override
-    public String toString() {
+    public synchronized String toString() {
         return getType() + "Bomb#" + id + position;
     }
 }

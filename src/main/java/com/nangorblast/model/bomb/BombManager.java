@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.nangorblast.model.combat.Arena;
 import com.nangorblast.model.common.BombType;
+import com.nangorblast.model.common.Direction;
 import com.nangorblast.model.common.GameActionException;
 import com.nangorblast.model.common.Position;
 import com.nangorblast.model.common.PositionIndex;
@@ -19,7 +20,7 @@ import com.nangorblast.model.player.PlayerController;
 /**
  * F02: mengelola bomb aktif, yaitu memilih jenis bomb, memasang, fuse real-time, dan
  * Remote Detonate. BombManager menentukan kapan bomb meledak; akibat ledakannya
- * diserahkan ke DetonationHandler.
+ * diserahkan ke DetonationHandler. B02: menendang bomb dan menggerakkan bomb yang meluncur.
  *
  * Concurrency: method yang mengubah state dibuat synchronized (thread input memasang bomb,
  * thread game loop menjalankan fuse). Urutan lock: PlayerController → BombManager → Player,
@@ -35,6 +36,7 @@ public class BombManager {
     private final BombFactory factory;
     private final PositionIndex<Bomb> bombs = new PositionIndex<>();
     private DetonationHandler detonationHandler = new SimpleDetonation();
+    private boolean kickEnabled = true;
 
     /**
      * Inner class (non-static): handler sementara sampai F03 masuk. Bisa langsung memakai
@@ -70,10 +72,20 @@ public class BombManager {
      * Sambungkan aturan bomb ke PlayerController (F01.2.5 poin 2): player tidak bisa masuk tile
      * yang berisi bomb aktif, dan tidak akan respawn di atas bomb. Player yang berdiri di atas
      * bomb yang baru dipasangnya tetap bisa pergi, karena yang dicek hanya tile tujuan.
+     * B02: berjalan ke arah bomb berarti menendangnya; player sendiri tetap di tempat.
      */
     public void registerWith(PlayerController controller) {
-        controller.addMovementRule((player, target, direction) -> hasBombAt(target));
+        controller.addMovementRule(this::blocksAndMaybeKicks);
         controller.addRespawnHazard(this::hasBombAt);
+    }
+
+    private boolean blocksAndMaybeKicks(Player player, Position target, Direction direction) {
+        Bomb bomb = getBombAt(target);
+        if (bomb == null) {
+            return false;
+        }
+        kick(player, bomb, direction);
+        return true; // player tidak pernah masuk ke tile bomb
     }
 
     // ================= F02.3.2 pilih jenis bomb =================
@@ -156,17 +168,74 @@ public class BombManager {
         }
     }
 
+    // ================= B02 Bomb Kick =================
+
+    /** Aktifkan/nonaktifkan kemampuan menendang (default aktif). */
+    public synchronized void setKickEnabled(boolean enabled) {
+        this.kickEnabled = enabled;
+    }
+
+    public synchronized boolean isKickEnabled() {
+        return kickEnabled;
+    }
+
+    /**
+     * Tendang bomb ke suatu arah. Gagal (bomb tetap diam) bila kick dinonaktifkan, bomb sedang
+     * meluncur, atau tile pertama di arah itu sudah terhalang.
+     * @return true bila bomb mulai meluncur
+     */
+    public synchronized boolean kick(Player kicker, Bomb bomb, Direction direction) {
+        if (!kickEnabled || !bomb.isActive() || bomb.isSliding()) {
+            return false;
+        }
+        if (!isFreeForBomb(direction.next(bomb.getPosition()))) {
+            return false;
+        }
+        bomb.startSliding(direction);
+        LOG.debug("{} menendang {} ke {}", kicker.getName(), bomb, direction);
+        bus.publish(new GameEvent.BombKicked(kicker, bomb, direction));
+        return true;
+    }
+
+    /**
+     * Tile yang boleh dimasuki bomb yang meluncur: bisa dilalui, tanpa bomb lain, enemy, atau
+     * player. Api tidak menghalangi; bomb yang masuk api akan terpicu oleh ExplosionManager.
+     */
+    private boolean isFreeForBomb(Position p) {
+        return arena.getMap().isWalkable(p)
+                && !bombs.hasAt(p)
+                && !arena.hasEnemyAt(p)
+                && !arena.hasPlayerAt(p, null);
+    }
+
+    /** Geser bomb satu tile bila sudah waktunya; berhenti bila tile berikutnya terhalang. */
+    private void advanceSliding(Bomb bomb, double delta) {
+        if (!bomb.advanceSlide(delta)) {
+            return;
+        }
+        Position from = bomb.getPosition();
+        Position to = bomb.getSlideDirection().next(from);
+        if (isFreeForBomb(to) && bombs.relocate(bomb, from, to)) {
+            bomb.moveTo(to);
+        } else {
+            bomb.stopSliding();
+        }
+    }
+
     // ================= game loop =================
 
     /**
-     * Majukan fuse semua bomb sebanyak delta detik; bomb yang fuse-nya habis (atau sudah
-     * di-trigger) diserahkan ke DetonationHandler. Tidak dipanggil saat PAUSED.
+     * Majukan semua bomb sebanyak delta detik: luncuran (B02) dan fuse. Bomb yang fuse-nya
+     * habis (atau sudah di-trigger) diserahkan ke DetonationHandler. Tidak dipanggil saat PAUSED.
      */
     public synchronized void update(double delta) {
         List<Bomb> due = new ArrayList<>();
         for (Bomb bomb : bombs.toList()) {
             if (!bomb.isActive()) {
                 continue;
+            }
+            if (bomb.isSliding()) {
+                advanceSliding(bomb, delta); // fuse tetap berjalan selama meluncur
             }
             bomb.tickFuse(delta);
             if (bomb.isDue()) {

@@ -27,6 +27,19 @@ public class PositionIndex<T extends Positioned> {
         return byPosition.remove(item.getPosition(), item);
     }
 
+    /**
+     * Pindahkan item dari tile from ke tile to (dipakai B02 Bomb Kick).
+     * Pemanggil yang mengubah posisi di dalam objeknya setelah method ini berhasil.
+     * @return false bila tile tujuan sudah ditempati
+     */
+    public boolean relocate(T item, Position from, Position to) {
+        if (byPosition.putIfAbsent(to, item) != null) {
+            return false;
+        }
+        byPosition.remove(from, item);
+        return true;
+    }
+
     /** @return objek di tile p, atau null bila kosong */
     public T get(Position p) {
         return byPosition.get(p);
