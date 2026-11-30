@@ -1,7 +1,6 @@
 package com.nangorblast.model.enemy;
 
 import com.nangorblast.model.common.Position;
-import com.nangorblast.model.common.Direction;
 import com.nangorblast.model.map.GameMap;
 import java.util.List;
 
