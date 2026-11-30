@@ -70,7 +70,7 @@ Proyek menggunakan arsitektur MVC agar tampilan CLI dapat diganti GUI tanpa meng
 | F05 | Enemy | Melisa | ✅ Selesai |
 | F06 | Power-Up | Syaamil | ⬜ Belum |
 | F07 | Map (Red Mountain + Lava) | Syaamil | ✅ Selesai |
-| F08 | Score | Farel | ⬜ Belum |
+| F08 | Score | Farel | ✅ Selesai |
 | F09 | Game Flow | Farel | ⬜ Belum |
 | B01 | GUI (Swing) | Syaamil | ⬜ Belum |
 | B02 | Bomb Kick | Visakha | ⬜ Belum |
