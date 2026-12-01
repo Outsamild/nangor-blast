@@ -4,11 +4,11 @@ Nangor Blast adalah permainan Bomberman berbasis CLI (dengan GUI Swing sebagai b
 untuk Tugas Besar IF2010 Pemrograman Berorientasi Objek 2026.
 Map kelompok: **MAP TYPE C – Red Mountain**.
 
-Pemain bergerak di map berbentuk grid, menaruh bomb untuk menghancurkan block dan
+Pemain bergerak di map berbentuk grid. Ia menaruh bomb untuk menghancurkan block dan
 mengalahkan musuh, lalu mengumpulkan Power-Up agar semakin kuat. Tujuannya mengalahkan
-Boss lalu keluar lewat pintu Exit. Di Red Mountain ada tantangan tambahan berupa
-Lava Tile yang erupsi secara berkala, jadi pemain harus memperhatikan tanda peringatan
-dan menghindar tepat waktu.
+5 Normal Enemy dan Boss **Hades**, lalu keluar lewat pintu Exit sebelum waktu 5 menit habis.
+Di Red Mountain ada tantangan tambahan berupa Lava Tile yang erupsi secara berkala, jadi
+pemain harus memperhatikan tanda peringatan dan menghindar tepat waktu.
 
 ## Kebutuhan
 
@@ -29,16 +29,53 @@ make clean     # hapus hasil build
 
 Catatan:
 - Build pertama memakan waktu 1–3 menit karena Gradle mengunduh dirinya sendiri beserta library yang dibutuhkan. Build berikutnya jauh lebih cepat.
+- Jika tombol tidak terbaca langsung saat `make run`, jalankan lewat fat jar: `make jar` lalu `java -jar build/libs/nangor-blast-all.jar`.
 - Di Linux/Mac, kalau muncul `Permission denied`, jalankan `chmod +x gradlew` sekali.
 - Windows tanpa make: ganti `./gradlew` dengan `gradlew.bat`.
+
+## Cara Bermain
+
+**Menu utama:** `1` Start Game · `2` How to Play · `3` Exit
+
+| Tombol | Aksi |
+|---|---|
+| `W` `A` `S` `D` / panah | Bergerak |
+| `B` | Pasang bomb |
+| `N` / `E` / `R` | Pilih Normal / Pumped / Remote Bomb |
+| `Q` | Ledakkan semua Remote Bomb (setelah punya Remote Detonator) |
+| `P` | Pause → `P` lanjut · `R` restart · `M` menu utama |
+
+**Simbol di layar (legenda F07.2)**
+
+| Simbol | Arti | Simbol | Arti |
+|---|---|---|---|
+| `P` | Player | `#` | Indestructible Block |
+| `E` | Normal Enemy | `D` | Destructible Block |
+| `B` | Boss Hades | `R` | Reinforced Block (hanya hancur oleh Pumped Bomb) |
+| `X` | Pintu keluar | `H` | Lava: merah gelap aman, kuning akan erupsi, merah terang berbahaya |
+| `o` `O` `&` | Normal / Pumped / Remote Bomb | `*` | Ledakan |
+| `!` | Area serangan Hades (kuning = peringatan, merah = aktif) | `+` `f` `s` `r` `h` | Power-Up: Bomb Up, Fire Up, Speed Up, Remote Detonator, Heart |
+
+**Tips:** Hades hanya bisa dilukai saat **RENTAN**, yaitu 4 detik setelah Heavy Punch atau
+Spin Attack. Satu Destructible Block di map pasti menyimpan Remote Detonator.
 
 ## Struktur Repository
 
 ```
 src/main/java/com/nangorblast/
-  model/                        Logika & data game (block, map, common, nanti player, bomb, enemy)
-  view/                         Tampilan (CLI sekarang, GUI Swing nanti)
-  controller/                   Input keyboard & game loop
+  model/
+    common/                     Position, Direction, BombType, GameConstants, interface bersama
+    block/                      Block, IndestructibleBlock, DestructibleBlock, ReinforcedBlock
+    map/                        GameMap, MapLoader, LavaTile, LavaState, MapMaker
+    powerup/                    PowerUp, PowerUpType, PowerUpSpawner, PowerUpReceiver
+    player/                     Player, PlayerController, RespawnLocator
+    bomb/                       Bomb (Normal/Pumped/Remote), BombManager, BombFactory
+    explosion/                  Explosion, ExplosionManager, BlastPropagator
+    enemy/                      Enemy, PatrolEnemy, ChaseEnemy, Boss, Hades, AttackPattern, EnemyManager
+    combat/, event/             Arena, EventBus, GameEvent
+    game/                       Game, GameState, ScoreBoard, MapValidator
+  view/                         GameView (interface), CliView, MainMenu; GUI Swing (B01)
+  controller/                   GameLoop, InputHandler, command/ (KeyBindings, PlayerCommand)
   Main.java                     Entry point
 src/main/resources/             Konfigurasi logging
 src/test/java/com/nangorblast/  Unit test (struktur package sama dengan main)
@@ -63,49 +100,56 @@ Proyek menggunakan arsitektur MVC agar tampilan CLI dapat diganti GUI tanpa meng
 | Kode | Fitur | PIC | Status |
 |---|---|---|---|
 | F00 | Inisialisasi Permainan | Farel | ✅ Selesai |
-| F01 | Player | Visakha | ⬜ Belum |
-| F02 | Bomb | Visakha | ⬜ Belum |
-| F03 | Explosion | Visakha | ⬜ Belum |
-| F04 | Block | Syaamil | 🟨 semua aturan Block selesai, kecuali penyimpanan power-up |
-| F05 | Enemy | Melisa | ✅ Selesai |
-| F06 | Power-Up | Syaamil | ⬜ Belum |
+| F01 | Player | Visakha | ✅ Selesai |
+| F02 | Bomb | Visakha | ✅ Selesai |
+| F03 | Explosion | Visakha | ✅ Selesai |
+| F04 | Block | Syaamil | ✅ Selesai |
+| F05 | Enemy (Patrol, Chase, Hades) | Melisa | ✅ Selesai |
+| F06 | Power-Up | Syaamil | ✅ Selesai |
 | F07 | Map (Red Mountain + Lava) | Syaamil | ✅ Selesai |
 | F08 | Score | Farel | ✅ Selesai |
 | F09 | Game Flow | Farel | ✅ Selesai |
-| B01 | GUI (Swing) | Syaamil | ⬜ Belum |
-| B02 | Bomb Kick | Visakha | ⬜ Belum |
-| B03 | Map Maker | Melisa | ✅ Selesai |
+| B01 | GUI (Swing) | Syaamil | 🟨 Sedang dikerjakan |
+| B02 | Bomb Kick | Visakha | ✅ Selesai |
+| B03 | Map Maker | Melisa | 🟨 Validasi, simpan & muat selesai; tampilan belum |
 | B04 | Local Multiplayer | Farel | ⬜ Belum |
-| B05 | Design Pattern | Semua | ⬜ Belum |
+| B05 | Design Pattern | Semua | 🟨 Sedang dikerjakan |
 
 Keterangan: ⬜ Belum · 🟨 Sedang dikerjakan · ✅ Selesai
 
-## Konsep OOP yang Diterapkan (diperbarui seiring pengerjaan)
+## Konsep OOP yang Diterapkan
 
 | Konsep | Contoh di kode |
 |---|---|
-| Inheritance | `IndestructibleBlock`, `DestructibleBlock`, `ReinforcedBlock` `extends Block`; `InvalidMapException extends Exception` |
-| Abstract Class / Interface | `Block` (abstract) dengan method abstrak `canBeDestroyedBy(BombType)` |
-| Polymorphism | Override `canBeDestroyedBy` di tiap jenis block; `Block.hitBy()` memanggil versi yang sesuai tanpa tahu jenis block-nya |
-| Generics | `Map<Position, Block>`, `Map<Position, LavaTile>`, `List<Position>` di `GameMap` |
-| Exceptions | `InvalidMapException` (checked) dilempar `MapLoader` saat file map tidak valid; `IOException` saat file tidak terbaca |
-| Collections | `HashMap` (block & lava per posisi), `ArrayList` (spawn enemy), `Collections.unmodifiableList` |
-| Concurrency | Method `synchronized` di `LavaTile` untuk mencegah race condition antara thread game loop (`update`) dan thread pembaca (`isDangerous`) |
+| Inheritance | `IndestructibleBlock`/`DestructibleBlock`/`ReinforcedBlock extends Block`; `NormalBomb`/`PumpedBomb`/`RemoteBomb extends Bomb`; `PatrolEnemy`/`ChaseEnemy extends NormalEnemy extends Enemy`; `Hades extends Boss` |
+| Abstract Class / Interface | `Block`, `Bomb`, `Enemy`, `NormalEnemy`, `Boss` (abstract); `PowerUpReceiver`, `AttackPattern`, `EnemyContext`, `Damageable`, `Updatable`, `GameView` (interface) |
+| Polymorphism | `Block.canBeDestroyedBy()`, `PowerUpType.applyTo()` (tiap konstanta punya efek sendiri), `Enemy.update()` (Patrol vs Chase vs Hades), `AttackPattern.computeArea()` |
+| Generics | `Map<Position, Block>`, `Map<Position, PowerUp>`, `List<Enemy>`, `Optional<PowerUp>`, `EventBus<GameEvent>` |
+| Exceptions | `InvalidMapException` (map tidak valid); `BombCapacityExceededException`, `InvalidBombPlacementException`, `RemoteDetonatorLockedException`, `NoActiveRemoteBombException` (aksi bomb yang ditolak) |
+| Collections | `HashMap`, `ArrayList`, `CopyOnWriteArrayList` (daftar musuh yang dibaca banyak thread), `List.of`/`List.copyOf` (immutable) |
+| Concurrency | Thread game loop dan thread input berjalan bersamaan; method `synchronized` di `Game`, `PlayerController`, `BombManager`, `Player`, `LavaTile` mencegah race condition |
 
 ## Design Pattern
 
 | Pattern | Contoh di kode |
 |---|---|
-| Template Method | `Block.hitBy()` menentukan alur (cek aktif → tanya `canBeDestroyedBy` → nonaktifkan); langkah `canBeDestroyedBy` diisi oleh kelas anak |
-| Typesafe Enum | `BombType`, `TerrainType`, `LavaState`: constructor `private` + konstanta `public static final`, sehingga hanya ada satu objek per nilai |
-| State | `LavaTile` berpindah status `DORMANT → WARNING → ERUPTING` lewat `LavaState.next()`; perilaku (berbahaya/tidak, durasi) ditentukan oleh status saat ini |
+| Template Method | `Block.hitBy()` (langkah `canBeDestroyedBy` diisi kelas anak); `NormalEnemy.update()` mengatur kapan melangkah, `chooseNextStep()` diisi Patrol/Chase |
+| Strategy | `AttackPattern` + `HeavyPunch`, `SpinAttack`, `BeamAttack`, `GroundSlam`; Hades memilih salah satu tanpa tahu detailnya |
+| State | `LavaState` (DORMANT → WARNING → ERUPTING), `Boss.AttackState` (menunggu → peringatan → menyerang → cooldown), `GameState` |
+| Typesafe Enum | `BombType`, `TerrainType`, `LavaState`, `PowerUpType` (dengan perilaku per konstanta) |
+| Factory | `BombFactory` (membuat bomb sesuai jenis), `EnemyManager.spawnEnemies()` (3 Patrol + 2 Chase + Hades dari map) |
+| Observer | `EventBus` + `GameEvent`: skor bertambah saat `EnemyDefeated` tanpa Explosion memanggil ScoreBoard |
+| Command | `KeyBindings` memetakan tombol ke objek `PlayerCommand` (gerak, pasang bomb, pilih bomb, detonate) |
+| Dependency Injection | `PowerUpSpawner(Random)` dan `MapLoader.load(Path, Random)` menerima `Random` dari luar agar bisa diuji |
 
 ## SOLID Principles
 
 | Prinsip | Contoh di kode |
 |---|---|
-| Single Responsibility | `MapLoader` hanya membaca file, `GameMap` hanya menyimpan papan, `LavaTile` hanya mengurus siklus satu lava |
-| Open/Closed | Jenis block baru cukup dibuat sebagai kelas anak `Block` baru, tanpa mengubah `Block` maupun `Explosion` |
-| Liskov Substitution | Semua jenis block bisa dipakai lewat tipe `Block` (terbukti di `BlockTest` yang memakai variabel bertipe `Block`) |
+| Single Responsibility | `MapLoader` hanya membaca file, `GameMap` hanya menyimpan papan, `PowerUpSpawner` hanya menentukan kemunculan power-up |
+| Open/Closed | Serangan boss baru cukup kelas baru `implements AttackPattern`; jenis block baru cukup kelas anak `Block` baru |
+| Liskov Substitution | Semua jenis block/bomb/enemy dipakai lewat tipe induknya tanpa perlu tahu jenis aslinya |
+| Interface Segregation | `PowerUpReceiver` hanya berisi 5 method efek power-up, `EnemyContext` hanya 3 method yang dibutuhkan musuh |
+| Dependency Inversion | Power-up bergantung pada `PowerUpReceiver`, bukan kelas `Player`; musuh bergantung pada `EnemyContext`, bukan `BombManager`/`Player` |
 
 Panduan kolaborasi (branching, kontrak antar-paket): lihat [CONTRIBUTING.md](CONTRIBUTING.md).
