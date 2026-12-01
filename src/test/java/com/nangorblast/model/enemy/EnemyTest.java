@@ -1,14 +1,37 @@
-
 package com.nangorblast.model.enemy;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import com.nangorblast.model.common.Position;
-import com.nangorblast.model.map.GameMap;
 import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
+import com.nangorblast.model.common.Position;
+import com.nangorblast.model.map.GameMap;
+
+/**
+ * Test dasar Enemy dan NormalEnemy (ditulis Mel, disesuaikan dengan F05 lengkap:
+ * update sekarang menerima EnemyContext, dan musuh melangkah sesuai kecepatannya).
+ */
 class EnemyTest {
+
+    /** Konteks paling sederhana: semua tile bebas, tidak ada player. */
+    private static final EnemyContext OPEN = new EnemyContext() {
+        @Override
+        public GameMap getMap() {
+            return null;
+        }
+
+        @Override
+        public boolean isFreeFor(Enemy self, Position p) {
+            return true;
+        }
+
+        @Override
+        public List<Position> getPlayerPositions() {
+            return List.of();
+        }
+    };
 
     private static class TestEnemy extends Enemy {
         TestEnemy(Position position, int health, int scoreValue) {
@@ -16,7 +39,7 @@ class EnemyTest {
         }
 
         @Override
-        public void update(double delta, GameMap map) {
+        public void update(double delta, EnemyContext context) {
             // Tidak ada pergerakan untuk keperluan testing.
         }
     }
@@ -27,8 +50,8 @@ class EnemyTest {
         }
 
         @Override
-        public void update(double delta, GameMap map) {
-            // Tidak ada pergerakan untuk keperluan testing.
+        protected Position chooseNextStep(EnemyContext context) {
+            return nextPatrolStep(context);   // selalu patrol
         }
     }
 
@@ -78,8 +101,7 @@ class EnemyTest {
         Position first = new Position(1, 1);
         Position second = new Position(2, 1);
 
-        TestNormalEnemy enemy =
-                new TestNormalEnemy(List.of(first, second));
+        TestNormalEnemy enemy = new TestNormalEnemy(List.of(first, second));
 
         assertSame(first, enemy.getPosition());
         assertEquals(3, enemy.getHealth());
@@ -91,10 +113,11 @@ class EnemyTest {
         Position first = new Position(1, 1);
         Position second = new Position(2, 1);
 
-        TestNormalEnemy enemy =
-                new TestNormalEnemy(List.of(first, second));
+        TestNormalEnemy enemy = new TestNormalEnemy(List.of(first, second));
 
-        assertSame(second, enemy.nextPatrolStep(null));
-        assertSame(first, enemy.nextPatrolStep(null));
+        enemy.update(1.0, OPEN);                 // 1 detik >= 1 / 1,25: satu langkah
+        assertEquals(second, enemy.getPosition());
+        enemy.update(1.0, OPEN);                 // ujung jalur: berbalik
+        assertEquals(first, enemy.getPosition());
     }
 }
