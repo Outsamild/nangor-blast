@@ -13,6 +13,8 @@ import com.nangorblast.model.enemy.Enemy;
 import com.nangorblast.model.enemy.EnemyManager;
 import com.nangorblast.model.event.EventBus;
 import com.nangorblast.model.event.GameEvent;
+import com.nangorblast.model.common.Direction;
+import com.nangorblast.model.common.Position;
 import com.nangorblast.model.explosion.ExplosionManager;
 import com.nangorblast.model.map.GameMap;
 import com.nangorblast.model.map.InvalidMapException;
@@ -22,7 +24,8 @@ import com.nangorblast.model.player.PlayerController;
 
 /**
  * F00 dan F09: menyiapkan permainan (inisialisasi, restart), menjalankan satu tick Game Process,
- * memeriksa kondisi akhir, dan mengatur pause.
+ * memeriksa kondisi akhir, dan mengatur pause. B04: bisa dimainkan satu atau dua pemain (co-op);
+ * map, musuh, skor, dan timer dipakai bersama, sedangkan nyawa, posisi, dan Power-Up per pemain.
  *
  * Concurrency: method publik synchronized, karena thread game loop, thread input, dan tampilan
  * membacanya bersamaan. Urutan lock selalu Game, lalu PlayerController, BombManager,
@@ -40,7 +43,8 @@ public class Game {
     private BombManager bombs;
     private ExplosionManager explosions;
     private EnemyManager enemyManager;
-    private Player player;
+    private final List<Player> players = new CopyOnWriteArrayList<>();
+    private int playerCount = 1;
     private double timeLeft;
     private GameState state = GameState.MENU;
     private volatile String lastMessage = "";
@@ -61,8 +65,19 @@ public class Game {
 
     // ================= F00: inisialisasi dan restart =================
 
-    /** F00.2: inisialisasi. Dipanggil lagi untuk restart (F00.4). */
+    /** Mulai permainan satu pemain. */
     public synchronized void start() throws IOException, InvalidMapException {
+        start(1);
+    }
+
+    /** B04: mulai permainan dengan 1 atau 2 pemain. */
+    public synchronized void start(int numberOfPlayers) throws IOException, InvalidMapException {
+        playerCount = Math.max(1, Math.min(2, numberOfPlayers));
+        begin();
+    }
+
+    /** F00.2: inisialisasi. Dipanggil lagi untuk restart (F00.4), dengan jumlah pemain yang sama. */
+    private void begin() throws IOException, InvalidMapException {
         MapValidator.validate(mapFile);                      // F00.3: map tidak valid, game tidak mulai
         map = MapLoader.load(mapFile);                       // 1. muat map
 
@@ -76,8 +91,15 @@ public class Game {
         explosions = new ExplosionManager(arena, bombs, bus); // 5. explosion kosong
         explosions.registerWith(controller);
 
-        player = new Player("Deeper", map.getPlayerSpawn()); // 3. player di spawn
-        controller.addPlayer(player);
+        players.clear();                                     // 3. player di spawn
+        Player first = new Player("Deeper", map.getPlayerSpawn());
+        controller.addPlayer(first);
+        players.add(first);
+        if (playerCount >= 2) {                              // B04: pemain kedua di sebelah pemain pertama
+            Player second = new Player("Deeper 2", secondSpawn());
+            controller.addPlayer(second);
+            players.add(second);
+        }
         enemyManager = new EnemyManager(map, enemies, controller, bombs);
 
         score.reset();                                       // 6. skor 0, timer 300
@@ -88,7 +110,20 @@ public class Game {
 
     /** F00.4 Restart: kembali ke kondisi awal. */
     public synchronized void restart() throws IOException, InvalidMapException {
-        start();
+        begin();
+    }
+
+    /** Petak kosong terdekat di sebelah spawn pemain pertama (map hanya punya satu titik spawn Player). */
+    private Position secondSpawn() {
+        Position spawn = map.getPlayerSpawn();
+        // utamakan sebelah kanan, supaya pemain pertama tidak langsung terhalang saat berjalan ke bawah
+        for (Direction direction : List.of(Direction.RIGHT, Direction.DOWN, Direction.LEFT, Direction.UP)) {
+            Position candidate = new Position(spawn.getX() + direction.getDx(), spawn.getY() + direction.getDy());
+            if (map.isWalkable(candidate)) {
+                return candidate;
+            }
+        }
+        return spawn;
     }
 
     // ================= F09.3: satu tick Game Process =================
@@ -110,15 +145,22 @@ public class Game {
         checkGameOver();
     }
 
-    /** F09.4: WIN bila semua enemy dan boss kalah dan player di pintu keluar; LOSE bila nyawa atau waktu habis. */
+    /**
+     * F09.4 dan B04: LOSE bila semua pemain kehabisan nyawa atau waktu habis. WIN bila semua enemy
+     * dan boss kalah dan setidaknya satu pemain yang masih hidup berada di pintu keluar.
+     */
     private void checkGameOver() {
-        if (!player.isAlive() || timeLeft <= 0) {
+        boolean anyAlive = players.stream().anyMatch(Player::isAlive);
+        if (!anyAlive || timeLeft <= 0) {
             state = GameState.LOSE;
             return;
         }
         boolean allDefeated = enemies.stream().noneMatch(Enemy::isActive);
-        if (allDefeated && player.getPosition().equals(map.getExit())) {
-            score.addWinBonus(player.getLives(), (int) timeLeft);   // bonus hanya saat WIN (F08.1 poin 5)
+        boolean someoneAtExit = players.stream()
+                .anyMatch(p -> p.isAlive() && p.getPosition().equals(map.getExit()));
+        if (allDefeated && someoneAtExit) {
+            int lives = players.stream().mapToInt(Player::getLives).sum();
+            score.addWinBonus(lives, (int) timeLeft);               // bonus hanya saat WIN (F08.1 poin 5)
             state = GameState.WIN;
         }
     }
@@ -146,7 +188,11 @@ public class Game {
     public synchronized GameState getState() { return state; }
     public synchronized double getTimeLeft() { return timeLeft; }
     public synchronized GameMap getMap() { return map; }
-    public synchronized Player getPlayer() { return player; }
+    /** Pemain pertama (mode satu pemain hanya punya ini). */
+    public synchronized Player getPlayer() { return players.get(0); }
+    /** Semua pemain: 1 pada mode biasa, 2 pada Multiplayer. */
+    public synchronized List<Player> getPlayers() { return List.copyOf(players); }
+    public synchronized int getPlayerCount() { return playerCount; }
     public synchronized PlayerController getController() { return controller; }
     public synchronized BombManager getBombs() { return bombs; }
     public synchronized ExplosionManager getExplosions() { return explosions; }

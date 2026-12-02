@@ -2,16 +2,24 @@ package com.nangorblast.controller;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
 import com.googlecode.lanterna.screen.Screen;
+import com.nangorblast.controller.command.DetonateRemoteCommand;
 import com.nangorblast.controller.command.KeyBindings;
+import com.nangorblast.controller.command.PlaceBombCommand;
+import com.nangorblast.controller.command.SelectBombTypeCommand;
 import com.nangorblast.controller.command.SpecialKey;
+import com.nangorblast.model.bomb.BombManager;
+import com.nangorblast.model.common.BombType;
 import com.nangorblast.model.game.Game;
 import com.nangorblast.model.game.GameState;
 import com.nangorblast.model.map.InvalidMapException;
+import com.nangorblast.model.player.Player;
 import com.nangorblast.model.player.PlayerController;
 import com.nangorblast.view.MainMenu;
 
@@ -26,7 +34,7 @@ public class InputHandler implements Runnable {
     private final MainMenu menu;
     private final AtomicBoolean running;
 
-    private KeyBindings keys;
+    private List<KeyBindings> keys = List.of();   // satu pemetaan tombol per pemain (B04)
     private PlayerController keysFor;
 
     public InputHandler(Screen screen, Game game, MainMenu menu, AtomicBoolean running) {
@@ -79,20 +87,20 @@ public class InputHandler implements Runnable {
                 if (c == 'p') {
                     game.pause();
                 } else {
-                    keys().handle(c, game.getPlayer());
+                    handleKey(c);
                 }
             }
             case PAUSED -> {
                 switch (c) {
                     case 'p' -> game.resume();
-                    case 'r' -> startGame();
+                    case 'r' -> restartGame();
                     case 'm' -> game.backToMenu();
                     default -> { }
                 }
             }
             case WIN, LOSE -> {
                 if (c == 'r') {
-                    startGame();
+                    restartGame();
                 } else if (c == 'm') {
                     game.backToMenu();
                 }
@@ -103,7 +111,7 @@ public class InputHandler implements Runnable {
     private void onSpecial(SpecialKey key) {
         GameState state = game.getState();
         if (state == GameState.PLAYING) {
-            keys().handle(key, game.getPlayer());
+            handleKey(key);
         } else if (state == GameState.MENU && !menu.isShowingHelp()) {
             if (key == SpecialKey.ARROW_UP) {
                 menu.up();
@@ -133,34 +141,85 @@ public class InputHandler implements Runnable {
         if (c >= '1' && c <= '0' + MainMenu.ITEMS.size()) {
             choose(c - '1');
         } else {
-            menu.setMessage("Pilihan tidak valid. Tekan 1, 2, atau 3.");   // F09.1.2 poin 6
+            menu.setMessage("Pilihan tidak valid. Tekan angka 1 sampai " + MainMenu.ITEMS.size() + ".");   // F09.1.2 poin 6
         }
     }
 
     private void choose(int index) {
         menu.setMessage("");
         switch (index) {
-            case 0 -> startGame();
-            case 1 -> menu.setShowingHelp(true);
-            default -> running.set(false);       // Exit
+            case 0 -> startGame(1);                  // Start Game: satu pemain
+            case 1 -> startGame(2);                  // Multiplayer: dua pemain (B04)
+            case 2 -> menu.setShowingHelp(true);
+            default -> running.set(false);           // Exit
         }
     }
 
-    /** Start Game dan Restart: map yang tidak valid menampilkan pesan dan game tidak dimulai (F00.3 poin 7). */
-    private void startGame() {
+    /** Start Game dan Multiplayer: map yang tidak valid menampilkan pesan dan game tidak dimulai (F00.3 poin 7). */
+    private void startGame(int numberOfPlayers) {
         try {
-            game.start();
+            game.start(numberOfPlayers);
         } catch (IOException | InvalidMapException e) {
             menu.setMessage("Map tidak valid: " + e.getMessage());
             game.backToMenu();
         }
     }
 
-    /** KeyBindings dibuat ulang bila game di-restart (PlayerController baru). */
-    private KeyBindings keys() {
+    /** Restart memakai jumlah pemain yang sama dengan permainan sebelumnya (F00.4). */
+    private void restartGame() {
+        try {
+            game.restart();
+        } catch (IOException | InvalidMapException e) {
+            menu.setMessage("Map tidak valid: " + e.getMessage());
+            game.backToMenu();
+        }
+    }
+
+    // ================= B04: tombol tiap pemain =================
+
+    /** Tombol karakter: tiap pemain punya pemetaan sendiri, yang pertama menangani tombol itulah yang jalan. */
+    private void handleKey(char c) {
+        List<KeyBindings> sets = keys();
+        List<Player> players = game.getPlayers();
+        for (int i = 0; i < sets.size() && i < players.size(); i++) {
+            if (sets.get(i).handle(c, players.get(i))) {
+                return;
+            }
+        }
+    }
+
+    private void handleKey(SpecialKey key) {
+        List<KeyBindings> sets = keys();
+        List<Player> players = game.getPlayers();
+        for (int i = 0; i < sets.size() && i < players.size(); i++) {
+            if (sets.get(i).handle(key, players.get(i))) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * Satu pemain: WASD dan panah untuk gerak, B/N/E/R/Q untuk bomb.
+     * Dua pemain: Player 1 WASD + B/N/E/R/Q, Player 2 panah + L/I/O/U/J, jadi tidak ada tombol yang bentrok.
+     * Dibuat ulang bila game di-restart (PlayerController baru) atau jumlah pemain berubah.
+     */
+    private List<KeyBindings> keys() {
         PlayerController current = game.getController();
-        if (keys == null || current != keysFor) {
-            keys = KeyBindings.defaults(current, game.getBus()).bindBombKeys(game.getBombs());
+        if (current != keysFor || keys.size() != game.getPlayerCount()) {
+            BombManager bombs = game.getBombs();
+            List<KeyBindings> sets = new ArrayList<>();
+            if (game.getPlayerCount() == 1) {
+                sets.add(KeyBindings.defaults(current, game.getBus()).bindBombKeys(bombs));
+            } else {
+                sets.add(KeyBindings.wasd(current, game.getBus()).bindBombKeys(bombs));
+                sets.add(KeyBindings.arrows(current, game.getBus())
+                        .bind('l', new PlaceBombCommand(bombs))
+                        .bind('i', new SelectBombTypeCommand(bombs, BombType.NORMAL))
+                        .bind('o', new SelectBombTypeCommand(bombs, BombType.PUMPED))
+                        .bind('u', new SelectBombTypeCommand(bombs, BombType.REMOTE))
+                        .bind('j', new DetonateRemoteCommand(bombs)));
+            }
+            keys = sets;
             keysFor = current;
         }
         return keys;

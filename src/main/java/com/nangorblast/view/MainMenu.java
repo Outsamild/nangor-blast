@@ -5,7 +5,7 @@ import java.util.List;
 /** F09.1: data menu utama (pilihan, pilihan terpilih, layar How to Play, pesan kesalahan). */
 public class MainMenu {
 
-    public static final List<String> ITEMS = List.of("Start Game", "How to Play", "Exit");
+    public static final List<String> ITEMS = List.of("Start Game", "Multiplayer", "How to Play", "Exit");
 
     private int selected;
     private boolean showingHelp;
