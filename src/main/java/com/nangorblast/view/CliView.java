@@ -3,6 +3,7 @@ package com.nangorblast.view;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -11,11 +12,9 @@ import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.graphics.TextGraphics;
 import com.googlecode.lanterna.screen.Screen;
 import com.nangorblast.model.block.Block;
-import com.nangorblast.model.block.DestructibleBlock;
-import com.nangorblast.model.block.ReinforcedBlock;
 import com.nangorblast.model.bomb.Bomb;
+import com.nangorblast.model.common.BombType;
 import com.nangorblast.model.common.Position;
-import com.nangorblast.model.enemy.Boss;
 import com.nangorblast.model.enemy.Enemy;
 import com.nangorblast.model.game.Game;
 import com.nangorblast.model.game.GameState;
@@ -101,9 +100,13 @@ public class CliView implements GameView {
         Player player = game.getPlayer();
         Set<Position> fire = game.getExplosions().getExplosionTiles();
         Map<Position, Enemy> enemyAt = new HashMap<>();
+        Set<Position> bossWarning = new HashSet<>();
+        Set<Position> bossAttack = new HashSet<>();
         for (Enemy e : game.getEnemies()) {
             if (e.isActive()) {
                 enemyAt.put(e.getPosition(), e);
+                bossWarning.addAll(e.getWarningArea());   // F05.3.1: tanda '!' 1 detik sebelum serangan
+                bossAttack.addAll(e.getAttackArea());     // serangan boss yang sedang aktif
             }
         }
         Map<Position, Bomb> bombAt = new HashMap<>();
@@ -114,14 +117,15 @@ public class CliView implements GameView {
         for (int y = 0; y < GameMap.HEIGHT; y++) {
             for (int x = 0; x < GameMap.WIDTH; x++) {
                 Position p = new Position(x, y);
-                drawTile(g, map, p, player, fire, enemyAt, bombAt);
+                drawTile(g, map, p, player, fire, enemyAt, bombAt, bossWarning, bossAttack);
             }
         }
         drawStatus(g, game, player, state);
     }
 
     private void drawTile(TextGraphics g, GameMap map, Position p, Player player, Set<Position> fire,
-            Map<Position, Enemy> enemyAt, Map<Position, Bomb> bombAt) {
+            Map<Position, Enemy> enemyAt, Map<Position, Bomb> bombAt,
+            Set<Position> bossWarning, Set<Position> bossAttack) {
         char symbol = '.';
         TextColor color = TextColor.ANSI.DEFAULT;
 
@@ -134,16 +138,20 @@ public class CliView implements GameView {
             color = TextColor.ANSI.GREEN;
         }
         if (lava != null) {
+            // legenda F07.2: lava selalu 'H'; statusnya dibedakan lewat warna
             LavaState s = lava.getState();
-            symbol = s == LavaState.ERUPTING ? '~' : s == LavaState.WARNING ? '!' : ',';
-            color = s == LavaState.DORMANT ? TextColor.ANSI.YELLOW : TextColor.ANSI.RED;
+            symbol = 'H';
+            color = s == LavaState.ERUPTING ? TextColor.ANSI.RED_BRIGHT
+                    : s == LavaState.WARNING ? TextColor.ANSI.YELLOW_BRIGHT : TextColor.ANSI.RED;
         }
         if (powerUp != null) {
             symbol = powerUp.getType().getSymbol();
             color = TextColor.ANSI.GREEN;
         }
         if (block != null) {
-            symbol = block instanceof DestructibleBlock ? 'D' : block instanceof ReinforcedBlock ? 'R' : '#';
+            // jenis block dibaca dari aturan hancurnya (polymorphism), bukan instanceof
+            symbol = block.canBeDestroyedBy(BombType.NORMAL) ? 'D'
+                    : block.canBeDestroyedBy(BombType.PUMPED) ? 'R' : '#';
             color = TextColor.ANSI.WHITE;
         }
         Bomb bomb = bombAt.get(p);
@@ -151,13 +159,21 @@ public class CliView implements GameView {
             symbol = bomb.getSymbol();
             color = TextColor.ANSI.CYAN;
         }
+        if (bossWarning.contains(p)) {
+            symbol = '!';
+            color = TextColor.ANSI.YELLOW_BRIGHT;
+        }
+        if (bossAttack.contains(p)) {
+            symbol = '!';
+            color = TextColor.ANSI.RED_BRIGHT;
+        }
         Enemy enemy = enemyAt.get(p);
         if (enemy != null) {
-            symbol = enemy instanceof Boss ? 'B' : 'E';
-            color = TextColor.ANSI.MAGENTA;
+            symbol = enemy.getSymbol();                   // 'E' atau 'B'
+            color = enemy.isBoss() ? TextColor.ANSI.RED_BRIGHT : TextColor.ANSI.MAGENTA;
         }
         if (player.isAlive() && player.getPosition().equals(p)) {
-            symbol = '@';
+            symbol = 'P';
             color = player.isInvulnerable() ? TextColor.ANSI.YELLOW : TextColor.ANSI.GREEN;
         }
         if (fire.contains(p)) {
@@ -179,8 +195,9 @@ public class CliView implements GameView {
                 player.getBombCapacity() - player.getActiveBombs(), player.getBombCapacity(),
                 player.getBlastRange(), player.isRemoteUnlocked() ? "ya" : "tidak"));
         for (Enemy e : game.getEnemies()) {
-            if (e instanceof Boss && e.isActive()) {
-                g.putString(LEFT, row + 2, "Boss HP: " + e.getHealth());
+            if (e.isBoss() && e.isActive()) {
+                g.putString(LEFT, row + 2, "Boss HP: " + e.getHealth() + "/" + e.getMaxHealth()
+                        + (e.isVulnerable() ? "   RENTAN - serang sekarang!" : ""));
             }
         }
         if (!game.getLastMessage().isEmpty()) {

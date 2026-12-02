@@ -9,12 +9,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.nangorblast.model.bomb.BombManager;
 import com.nangorblast.model.combat.Arena;
-import com.nangorblast.model.common.DamageSourceIds;
-import com.nangorblast.model.common.Position;
-import com.nangorblast.model.enemy.Boss;
-import com.nangorblast.model.enemy.ChaseEnemy;
 import com.nangorblast.model.enemy.Enemy;
-import com.nangorblast.model.enemy.Hades;
+import com.nangorblast.model.enemy.EnemyManager;
 import com.nangorblast.model.event.EventBus;
 import com.nangorblast.model.event.GameEvent;
 import com.nangorblast.model.explosion.ExplosionManager;
@@ -43,6 +39,7 @@ public class Game {
     private PlayerController controller;
     private BombManager bombs;
     private ExplosionManager explosions;
+    private EnemyManager enemyManager;
     private Player player;
     private double timeLeft;
     private GameState state = GameState.MENU;
@@ -52,7 +49,7 @@ public class Game {
         this.mapFile = mapFile;
         // Observer: skor bertambah setiap enemy kalah (F08.1 poin 2)
         bus.subscribe(GameEvent.EnemyDefeated.class, e -> {
-            if (e.getEnemy() instanceof Boss) {
+            if (e.getEnemy().isBoss()) {
                 score.addBossKill();
             } else {
                 score.addNormalEnemyKill();
@@ -69,13 +66,8 @@ public class Game {
         MapValidator.validate(mapFile);                      // F00.3: map tidak valid, game tidak mulai
         map = MapLoader.load(mapFile);                       // 1. muat map
 
-        enemies.clear();                                     // 2-4. entitas dari map
-        for (Position p : map.getEnemySpawns()) {
-            enemies.add(new ChaseEnemy(List.of(p)));
-        }
-        if (map.getBossSpawn() != null) {
-            enemies.add(new Hades(map.getBossSpawn()));
-        }
+        enemies.clear();                                     // 2-4. entitas dari map:
+        enemies.addAll(EnemyManager.spawnEnemies(map));      //    3 Patrol + 2 Chase di E, Hades di B
 
         Arena arena = new Arena(map, enemies);
         controller = new PlayerController(arena, bus);
@@ -86,6 +78,7 @@ public class Game {
 
         player = new Player("Deeper", map.getPlayerSpawn()); // 3. player di spawn
         controller.addPlayer(player);
+        enemyManager = new EnemyManager(map, enemies, controller, bombs);
 
         score.reset();                                       // 6. skor 0, timer 300
         timeLeft = GAME_TIME_SECONDS;
@@ -112,23 +105,9 @@ public class Game {
         controller.update(delta);                // jeda gerak, invulnerability, damage lava
         explosions.update(delta);                // api ledakan (sebelum bomb, sesuai komentar F03)
         bombs.update(delta);                     // fuse dan bomb meluncur
-        for (Enemy e : enemies) {                // Enemy Loop
-            if (e.isActive()) {
-                e.update(delta, map);
-            }
-        }
-        damagePlayerOnContact();
+        enemyManager.update(delta);              // Enemy Loop: gerak, serangan boss, damage kontak
         timeLeft = Math.max(0, timeLeft - delta);
         checkGameOver();
-    }
-
-    /** Enemy yang berdiri di tile player melukai player; satu sourceId baru per kontak. */
-    private void damagePlayerOnContact() {
-        for (Enemy e : enemies) {
-            if (e.isActive() && player.isAlive() && e.getPosition().equals(player.getPosition())) {
-                controller.damage(player, DamageSourceIds.next());
-            }
-        }
     }
 
     /** F09.4: WIN bila semua enemy dan boss kalah dan player di pintu keluar; LOSE bila nyawa atau waktu habis. */
