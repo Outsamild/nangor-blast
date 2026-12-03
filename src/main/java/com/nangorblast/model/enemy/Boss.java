@@ -132,7 +132,7 @@ public abstract class Boss extends Enemy {
     }
 
     /** F05.3.1 poin 2-3: acak dari pola yang bisa dipakai, tidak sama dua kali berturut-turut. */
-    private AttackPattern choosePattern(Position target, GameMap map) {
+    protected AttackPattern choosePattern(Position target, GameMap map) {
         List<AttackPattern> usable = new ArrayList<>();
         for (AttackPattern p : patterns) {
             if (p.isUsable(this, target, map, currentPhase)) {
@@ -202,6 +202,10 @@ public abstract class Boss extends Enemy {
     @Override
     public char getSymbol() {
         return 'B';
+    }
+
+    protected Random getRandom() {
+        return random;
     }
 
     public int getCurrentPhase() { return currentPhase; }
