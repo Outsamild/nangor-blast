@@ -16,6 +16,9 @@ build:
 run:
 	$(GRADLE) run --console=plain -q
 
+gui:
+	$(GRADLE) run --console=plain -q --args="--gui"
+
 test:
 	$(GRADLE) test
 
