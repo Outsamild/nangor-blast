@@ -69,6 +69,7 @@ public class CliView implements GameView {
 
     private static final String[] DESCRIPTIONS = {
         "Main sendirian di map Red Mountain.",
+        "2 pemain: P1 WASD, P2 panah.",
         "Tujuan permainan dan daftar tombol.",
         "Keluar dari permainan."
     };
@@ -170,10 +171,10 @@ public class CliView implements GameView {
         for (int i = 0; i < TITLE.length; i++) {
             put(g, titleX, 1 + i, TITLE[i], TextColor.ANSI.RED_BRIGHT, true);
         }
-        putCentered(g, 8, "Red Mountain Edition - bertahanlah dari lava dan Hades!", TextColor.ANSI.YELLOW_BRIGHT, false);
+        putCentered(g, 7, "Red Mountain Edition - bertahanlah dari lava dan Hades!", TextColor.ANSI.YELLOW_BRIGHT, false);
 
         int bx = centerX(BUTTON_WIDTH);
-        int y = 10;
+        int y = 9;
         for (int i = 0; i < MainMenu.ITEMS.size(); i++) {
             boolean chosen = i == menu.getSelected();
             bar(g, bx, y, BUTTON_WIDTH, (i + 1) + ". " + MainMenu.ITEMS.get(i),
@@ -185,7 +186,7 @@ public class CliView implements GameView {
             y += 2;
         }
         putCentered(g, y, DESCRIPTIONS[menu.getSelected()], TextColor.ANSI.CYAN_BRIGHT, false);
-        bar(g, bx, y + 2, BUTTON_WIDTH, "1/2/3 atau panah + Enter", TextColor.ANSI.WHITE_BRIGHT, BAR_BG, false);
+        bar(g, bx, y + 2, BUTTON_WIDTH, "1-4 atau panah + Enter", TextColor.ANSI.WHITE_BRIGHT, BAR_BG, false);
         if (!menu.getMessage().isEmpty()) {
             int errorWidth = Math.min(54, Math.max(30, backdropCols - 8));
             bar(g, centerX(errorWidth), y + 4, errorWidth, "! " + menu.getMessage(),
@@ -199,15 +200,14 @@ public class CliView implements GameView {
             "  Kalahkan semua enemy dan Hades, lalu capai pintu keluar (X)",
             "  sebelum waktu habis dan nyawa tidak habis.",
             "",
-            "KONTROL",
-            "  W A S D / panah   bergerak",
-            "  B                 pasang bomb",
-            "  N / E / R         pilih bomb Normal / Pumped / Remote",
-            "  Q                 ledakkan Remote Bomb",
-            "  P                 pause",
+            "KONTROL PLAYER 1 (mode 1 pemain: panah juga bisa)",
+            "  W A S D bergerak   B bomb   N / E / R jenis bomb   Q detonate",
+            "KONTROL PLAYER 2 (Multiplayer)",
+            "  Panah bergerak     L bomb   I / O / U jenis bomb   J detonate",
+            "  P                 pause (kedua mode)",
             "",
             "SIMBOL (sesuai legenda spesifikasi)",
-            "  P kamu   E enemy   B boss   X pintu keluar",
+            "  P player 1   2 player 2   E enemy   B boss   X pintu keluar",
             "  # tembok   D block biasa   R block keras   H lava",
             "  * ledakan   ! peringatan   + f s r h power-up",
             "",
@@ -220,7 +220,7 @@ public class CliView implements GameView {
         }
         bar(g, px, 1, panelWidth, "=== HOW TO PLAY ===", TextColor.ANSI.WHITE_BRIGHT, BUTTON_SEL_BG, true);
         for (int i = 0; i < lines.length; i++) {
-            boolean header = lines[i].equals("TUJUAN") || lines[i].equals("KONTROL")
+            boolean header = lines[i].equals("TUJUAN") || lines[i].startsWith("KONTROL")
                     || lines[i].startsWith("SIMBOL");
             putOn(g, px + 2, 3 + i, lines[i], header ? TextColor.ANSI.CYAN_BRIGHT : BUTTON_FG, PANEL_BG, header);
         }
@@ -230,7 +230,7 @@ public class CliView implements GameView {
 
     private void drawGame(TextGraphics g, Game game, GameState state) {
         GameMap map = game.getMap();
-        Player player = game.getPlayer();
+        List<Player> players = game.getPlayers();
         Set<Position> fire = game.getExplosions().getExplosionTiles();
         Map<Position, Enemy> enemyAt = new HashMap<>();
         Set<Position> bossWarning = new HashSet<>();
@@ -252,10 +252,10 @@ public class CliView implements GameView {
         for (int y = 0; y < GameMap.HEIGHT; y++) {
             for (int x = 0; x < GameMap.WIDTH; x++) {
                 Position p = new Position(x, y);
-                drawTile(g, map, p, player, fire, enemyAt, bombAt, bossWarning, bossAttack, exitOpen, blinkOn);
+                drawTile(g, map, p, players, fire, enemyAt, bombAt, bossWarning, bossAttack, exitOpen, blinkOn);
             }
         }
-        drawStatus(g, game, player, state);
+        drawStatus(g, game, players, state);
     }
 
     // Palet sel: huruf mengikuti legenda F07.2, warna latar yang membedakan jenisnya.
@@ -286,9 +286,10 @@ public class CliView implements GameView {
     private static final TextColor.RGB ERROR_BG = new TextColor.RGB(120, 20, 20);
     private static final TextColor.RGB PANEL_BG = new TextColor.RGB(34, 16, 14);
     private static final int BUTTON_WIDTH = 30;
+    private static final TextColor.RGB PLAYER2_BG = new TextColor.RGB(120, 230, 120);
     private static final TextColor.RGB GHOST_BG = new TextColor.RGB(110, 110, 110);
 
-    private void drawTile(TextGraphics g, GameMap map, Position p, Player player, Set<Position> fire,
+    private void drawTile(TextGraphics g, GameMap map, Position p, List<Player> players, Set<Position> fire,
             Map<Position, Enemy> enemyAt, Map<Position, Bomb> bombAt,
             Set<Position> bossWarning, Set<Position> bossAttack, boolean exitOpen, boolean blinkOn) {
         char symbol = '.';
@@ -362,10 +363,13 @@ public class CliView implements GameView {
             fg = TextColor.ANSI.WHITE_BRIGHT;
             bg = !enemy.isBoss() ? ENEMY_BG : enemy.isVulnerable() ? BOSS_WEAK_BG : BOSS_BG;
         }
-        if (player.isAlive() && player.getPosition().equals(p)) {
-            symbol = 'P';
-            fg = TextColor.ANSI.BLACK;
-            bg = player.isInvulnerable() && !blinkOn ? GHOST_BG : PLAYER_BG;   // berkedip saat kebal
+        for (int i = 0; i < players.size(); i++) {
+            Player player = players.get(i);
+            if (player.isAlive() && player.getPosition().equals(p)) {
+                symbol = i == 0 ? 'P' : '2';                       // P1 = 'P' (legenda), P2 = '2'
+                fg = TextColor.ANSI.BLACK;
+                bg = player.isInvulnerable() && !blinkOn ? GHOST_BG : (i == 0 ? PLAYER_BG : PLAYER2_BG);
+            }
         }
         if (fire.contains(p)) {
             symbol = '*';
@@ -379,32 +383,40 @@ public class CliView implements GameView {
         g.setForegroundColor(TextColor.ANSI.DEFAULT);
     }
 
-    private void drawStatus(TextGraphics g, Game game, Player player, GameState state) {
+    private void drawStatus(TextGraphics g, Game game, List<Player> players, GameState state) {
         int row = TOP + GameMap.HEIGHT + 1;
         int seconds = (int) Math.ceil(game.getTimeLeft());
-        g.setForegroundColor(TextColor.ANSI.RED_BRIGHT);
-        g.putString(LEFT, row, "Nyawa: " + "<3 ".repeat(Math.max(0, player.getLives())));
-        g.setForegroundColor(TextColor.ANSI.DEFAULT);
-        g.putString(LEFT + 20, row, String.format("Skor: %d   Waktu: %d:%02d",
-                game.getScore().getScore(), seconds / 60, seconds % 60));
-        g.putString(LEFT, row + 1, String.format("Bomb: %s   Slot: %d/%d   Jangkauan: %d   Remote: %s",
-                player.getSelectedBombType().getName(),
-                player.getBombCapacity() - player.getActiveBombs(), player.getBombCapacity(),
-                player.getBlastRange(), player.isRemoteUnlocked() ? "ya" : "tidak"));
+        g.putString(LEFT, row++, String.format("Skor: %d   Waktu: %d:%02d",
+                game.getScore().getScore(), seconds / 60, seconds % 60));      // dipakai bersama (B04)
+        for (int i = 0; i < players.size(); i++) {
+            Player player = players.get(i);
+            g.setForegroundColor(i == 0 ? TextColor.ANSI.CYAN_BRIGHT : TextColor.ANSI.GREEN_BRIGHT);
+            g.putString(LEFT, row, "P" + (i + 1));
+            g.setForegroundColor(TextColor.ANSI.RED_BRIGHT);
+            g.putString(LEFT + 3, row, "<3 ".repeat(Math.max(0, player.getLives())));
+            g.setForegroundColor(TextColor.ANSI.DEFAULT);
+            g.putString(LEFT + 13, row, String.format("Bomb: %s %d/%d   Jangkauan: %d   Remote: %s",
+                    player.getSelectedBombType().getName(),
+                    player.getBombCapacity() - player.getActiveBombs(), player.getBombCapacity(),
+                    player.getBlastRange(), player.isRemoteUnlocked() ? "ya" : "tidak"));
+            row++;
+        }
         for (Enemy e : game.getEnemies()) {
             if (e.isBoss() && e.isActive()) {
-                g.putString(LEFT, row + 2, "Boss HP: " + e.getHealth() + "/" + e.getMaxHealth()
+                g.putString(LEFT, row, "Boss HP: " + e.getHealth() + "/" + e.getMaxHealth()
                         + (e.isVulnerable() ? "   RENTAN - serang sekarang!" : ""));
             }
         }
+        row++;
         if (!game.getLastMessage().isEmpty()) {
             g.setForegroundColor(TextColor.ANSI.RED);
-            g.putString(LEFT, row + 3, game.getLastMessage());
+            g.putString(LEFT, row, game.getLastMessage());
             g.setForegroundColor(TextColor.ANSI.DEFAULT);
         }
+        row += 2;
         List<String> footer = footerFor(state, game);
         for (int i = 0; i < footer.size(); i++) {
-            g.putString(LEFT, row + 5 + i, footer.get(i));
+            g.putString(LEFT, row + i, footer.get(i));
         }
     }
 
@@ -415,7 +427,9 @@ public class CliView implements GameView {
                     "[R] Main lagi   [M] Menu Utama");
             case LOSE -> List.of("KALAH. Skor akhir: " + game.getScore().getScore(),
                     "[R] Coba lagi   [M] Menu Utama");
-            default -> List.of("WASD/panah: gerak   B: bomb   N/E/R: jenis bomb   Q: detonate   P: pause");
+            default -> game.getPlayerCount() == 1
+                    ? List.of("WASD/panah: gerak   B: bomb   N/E/R: jenis bomb   Q: detonate   P: pause")
+                    : List.of("P1: WASD  B  N/E/R  Q        P2: panah  L  I/O/U  J        P: pause");
         };
     }
 }
