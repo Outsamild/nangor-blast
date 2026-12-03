@@ -35,6 +35,7 @@ public class SwingView implements GameView {
     private final JFrame frame = new JFrame("Nangor Blast - Red Mountain");
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
+    private final SpriteSheet sprites = new SpriteSheet();
     private final GameInput input;
     private String shown = MENU;
 
@@ -43,10 +44,10 @@ public class SwingView implements GameView {
     }
 
     /** Membuat jendela di EDT dan menunggu sampai siap. */
-    public static SwingView open(GameInput input, AtomicBoolean running) {
+    public static SwingView open(GameInput input, MainMenu menu, AtomicBoolean running) {
         SwingView view = new SwingView(input);
         try {
-            SwingUtilities.invokeAndWait(() -> view.build(running));      // tunggu sampai jendela jadi
+            SwingUtilities.invokeAndWait(() -> view.build(menu, running));   // menu diteruskan ke build
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Dihentikan saat membuka jendela", e);
@@ -56,8 +57,8 @@ public class SwingView implements GameView {
         return view;
     }
 
-    private void build(AtomicBoolean running) {
-        root.add(new PlaceholderPanel("MENU"), MENU);
+    private void build(MainMenu menu, AtomicBoolean running) {
+        root.add(new MenuPanel(sprites, menu), MENU);
         root.add(new PlaceholderPanel("HOW TO PLAY"), HOW_TO);
         root.add(new PlaceholderPanel("GAME"), GAME);
         frame.setContentPane(root);

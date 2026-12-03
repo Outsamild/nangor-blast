@@ -68,7 +68,7 @@ public class Main {
     /** Mode GUI: hanya satu thread game-loop; keyboard dibaca Swing (EDT) lewat SwingView. */
     private static void runGui(Game game, MainMenu menu, AtomicBoolean running) {
         GameInput input = new GameInput(game, menu, running);
-        SwingView view = SwingView.open(input, running);
+        SwingView view = SwingView.open(input, menu, running);
         Thread loop = new Thread(new GameLoop(game, view, menu, running), "game-loop");
         loop.start();
         try {
