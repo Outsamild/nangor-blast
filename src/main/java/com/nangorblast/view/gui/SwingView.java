@@ -44,10 +44,10 @@ public class SwingView implements GameView {
     }
 
     /** Membuat jendela di EDT dan menunggu sampai siap. */
-    public static SwingView open(GameInput input, MainMenu menu, AtomicBoolean running) {
+    public static SwingView open(Game game, GameInput input, MainMenu menu, AtomicBoolean running) {
         SwingView view = new SwingView(input);
         try {
-            SwingUtilities.invokeAndWait(() -> view.build(menu, running));   // menu diteruskan ke build
+            SwingUtilities.invokeAndWait(() -> view.build(game, menu, running));   // menu diteruskan ke build
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Dihentikan saat membuka jendela", e);
@@ -57,10 +57,10 @@ public class SwingView implements GameView {
         return view;
     }
 
-    private void build(MainMenu menu, AtomicBoolean running) {
+    private void build(Game game, MainMenu menu, AtomicBoolean running) {
         root.add(new MenuPanel(sprites, menu), MENU);
         root.add(new PlaceholderPanel("HOW TO PLAY"), HOW_TO);
-        root.add(new PlaceholderPanel("GAME"), GAME);
+        root.add(new GamePanel(sprites, game), GAME);
         frame.setContentPane(root);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {

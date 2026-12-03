@@ -182,6 +182,43 @@ final class Ui {
         text(g, s, cx - w / 2, baseline, c, outline);
     }
 
+    static void textRight(Graphics2D g, String s, int right, int baseline, Color c, boolean outline) {
+    int w = g.getFontMetrics().stringWidth(s);
+    text(g, s, right - w, baseline, c, outline);
+    }
+
+    /** Detik -> "m:ss". */
+    static String clock(int seconds) {
+        int s = Math.max(0, seconds);
+        int sec = s % 60;
+        return (s / 60) + (sec < 10 ? ":0" : ":") + sec;
+    }
+
+    /** Bar bersegmen: satu segmen = satu nilai (misalnya HP Hades). */
+    static void segments(Graphics2D g, int x, int y, int w, int h, int value, int max, Color fill) {
+        Graphics2D p = (Graphics2D) g.create();
+        try {
+            pixelMode(p);
+            p.setColor(OUTLINE);
+            p.fillRect(x, y, w, h);
+            int gap = PX;
+            int segW = (w - 2 * PX - (max - 1) * gap) / max;
+            int sx = x + PX + (w - 2 * PX - (segW * max + gap * (max - 1))) / 2;
+            for (int i = 0; i < max; i++) {
+                boolean on = i < value;
+                p.setColor(on ? fill : INSET);
+                p.fillRect(sx, y + PX, segW, h - 2 * PX);
+                if (on) {
+                    p.setColor(fill.brighter());
+                    p.fillRect(sx, y + PX, segW, PX);
+                }
+                sx += segW + gap;
+            }
+        } finally {
+            p.dispose();
+        }
+    }
+
     /** Panah pixel ke kanan: penanda pilihan aktif. */
     static void pointer(Graphics2D g, int x, int cy, Color c) {
         Graphics2D p = (Graphics2D) g.create();
