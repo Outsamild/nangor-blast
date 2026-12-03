@@ -88,9 +88,8 @@ final class HudPainter {
     /** Ikon + angka; mengembalikan x untuk statistik berikutnya. */
     private int stat(Graphics2D g, String iconName, String value, int x, int slotY) {
         icon(g, iconName, x, slotY + 7, true);
-        g.setFont(Ui.display(17f));
-        Ui.text(g, value, x + ICON + 6, slotY + 24, Ui.TEXT, false);
-        return x + ICON + 6 + g.getFontMetrics().stringWidth(value) + 14;
+        PixelText.draw(g, value, x + ICON + 6, slotY + 10, 2, Ui.TEXT, false);
+        return x + ICON + 6 + PixelText.width(value, 2) + 14;
     }
 
     private static Color bombColor(BombType type) {
@@ -110,21 +109,19 @@ final class HudPainter {
 
         Ui.inset(g, x, y, half, 34);
         icon(g, "icon_timer", x + 8, y + 7, true);
-        g.setFont(Ui.display(24f));
-        Ui.textRight(g, Ui.clock(seconds), x + half - 8, y + 26,
+        PixelText.drawRight(g, Ui.clock(seconds), x + half - 8, y + 7, 3,
                 low ? (blinkOff ? Ui.EMBER_HI : Ui.DANGER) : Ui.TEXT, false);
 
         int sx = x + half + 8;
         Ui.inset(g, sx, y, half, 34);
         icon(g, "icon_score", sx + 8, y + 7, true);
-        Ui.textRight(g, String.valueOf(game.getScore().getScore()), sx + half - 8, y + 26, Ui.GOLD, false);
+        PixelText.drawRight(g, String.valueOf(game.getScore().getScore()), sx + half - 8, y + 7, 3, Ui.GOLD, false);
     }
 
     private void paintEnemies(Graphics2D g, int left, int x, int y) {
         icon(g, "enemy_patrol", x, y, true);
         if (left > 0) {
-            g.setFont(Ui.display(17f));
-            Ui.text(g, String.valueOf(left), x + ICON + 6, y + 17, Ui.TEXT, false);
+            PixelText.draw(g, String.valueOf(left), x + ICON + 6, y + 3, 2, Ui.TEXT, false);
             g.setFont(Ui.body(14f));
             Ui.text(g, "musuh tersisa (termasuk Hades)", x + ICON + 26, y + 16, Ui.TEXT_DIM, false);
         } else {
@@ -165,8 +162,7 @@ final class HudPainter {
                     boss.isVulnerable() ? Ui.COOL : Ui.DANGER);
         }
         icon(g, "enemy_patrol", x + w - 46, y + 2, true);
-        g.setFont(Ui.display(16f));
-        Ui.text(g, String.valueOf(left), x + w - 22, y + 18, left == 0 ? new Color(0x8AD65A) : Ui.TEXT, false);
+        PixelText.draw(g, String.valueOf(left), x + w - 20, y + 5, 2, left == 0 ? new Color(0x8AD65A) : Ui.TEXT, false);
     }
 
     // ---------------- toast pesan ----------------

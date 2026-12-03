@@ -282,8 +282,7 @@ final class GamePanel extends ScaledPanel {
         Ui.inset(g, x, y, w, 64);
         g.setFont(Ui.display(13f));
         Ui.text(g, label, x + 12, y + 20, Ui.TEXT_DIM, false);
-        g.setFont(Ui.display(30f));
-        Ui.textRight(g, value, x + w - 12, y + 52, color, false);
+        PixelText.drawRight(g, value, x + w - 12, y + 28, 4, color, false);   // angka pixel 5x7, skala 4
     }
 
     // ---------------- nama sprite ----------------
