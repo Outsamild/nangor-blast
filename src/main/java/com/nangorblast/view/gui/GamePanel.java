@@ -7,6 +7,7 @@ import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.util.List;
 import java.util.Locale;
+import java.awt.Rectangle;
 
 import com.nangorblast.model.block.Block;
 import com.nangorblast.model.bomb.Bomb;
@@ -16,6 +17,7 @@ import com.nangorblast.model.enemy.ChaseEnemy;
 import com.nangorblast.model.enemy.Enemy;
 import com.nangorblast.model.enemy.EnemyConstants;
 import com.nangorblast.model.game.Game;
+import com.nangorblast.model.game.GameState;
 import com.nangorblast.model.map.GameMap;
 import com.nangorblast.model.map.LavaState;
 import com.nangorblast.model.map.LavaTile;
@@ -37,6 +39,9 @@ final class GamePanel extends ScaledPanel {
     private static final long BLINK_MS = 120;
     private static final Color ARENA_LINE = new Color(255, 90, 40, 190);
     private static final Color ARENA_FILL = new Color(255, 60, 0, 22);
+    private static final Rectangle PAUSE_PANEL = new Rectangle(268, 176, 360, 268);
+    private static final Rectangle RESULT_PANEL = new Rectangle(208, 136, 480, 356);
+    private static final Rectangle RESULT_BUTTON = new Rectangle(248, 380, 400, 52);
 
     private final SpriteSheet sprites;
     private final Game game;
@@ -53,10 +58,16 @@ final class GamePanel extends ScaledPanel {
     protected void paintLogical(Graphics2D g) {
         boolean blink = (System.currentTimeMillis() / BLINK_MS) % 2 == 0;
         // Kunci yang sama dengan method synchronized di Game: tidak menggambar update setengah jadi.
-            synchronized (game) {
-        drawBoard(g, blink);
-        HudPainter.paintToast(g, game.getLastMessage(), BOARD_W);   // pesan seperti "Bomb penuh"
-        hud.paint(g, game, 0, BOARD_H, BOARD_W, HUD_H);
+        synchronized (game) {
+            drawBoard(g, blink);
+            HudPainter.paintToast(g, game.getLastMessage(), BOARD_W);   // pesan seperti "Bomb penuh"
+            hud.paint(g, game, 0, BOARD_H, BOARD_W, HUD_H);
+            GameState state = game.getState();
+            if (state == GameState.PAUSED) {
+                drawPause(g);
+            } else if (state == GameState.WIN || state == GameState.LOSE) {
+                drawResult(g, state == GameState.WIN);
+            }
         }
     }
 
@@ -194,6 +205,85 @@ final class GamePanel extends ScaledPanel {
         g.fillRect(px + 4, py - 8, barW, 6);
         g.setColor(boss.isVulnerable() ? new Color(80, 160, 255) : new Color(230, 40, 30));
         g.fillRect(px + 4, py - 8, barW * boss.getHealth() / boss.getMaxHealth(), 6);
+    }
+
+        // ---------------- F09.5 pause, F09.4 menang/kalah ----------------
+
+    /** Pause: papan digelapkan, lalu plat kecil berisi tombol yang berlaku saat pause. */
+    private void drawPause(Graphics2D g) {
+        g.setColor(new Color(10, 6, 8, 170));
+        g.fillRect(0, 0, BOARD_W, BOARD_H);
+        Rectangle r = PAUSE_PANEL;
+        Ui.plate(g, r.x, r.y, r.width, r.height);
+        g.setFont(Ui.display(44f));
+        Ui.textCentered(g, "PAUSED", r.x + r.width / 2, r.y + 64, Ui.TEXT, false);
+        g.setColor(Ui.PLATE_LO);
+        g.fillRect(r.x + 24, r.y + 86, r.width - 48, 2);
+        int y = r.y + 124;
+        legend(g, r.x + 40, y, "P", "Lanjutkan");            // tombol lanjut saat pause
+        legend(g, r.x + 40, y + 44, "R", "Restart dari awal");
+        legend(g, r.x + 40, y + 88, "M", "Kembali ke menu");
+    }
+
+    /** Satu baris petunjuk: keycap lalu keterangan. */
+    private static void legend(Graphics2D g, int x, int cy, String key, String label) {
+        int kw = Ui.keycap(g, x, cy, key, false);
+        g.setFont(Ui.bodyBold(17f));
+        Ui.text(g, label, Math.max(x + kw + 8, x + 60), cy + 6, Ui.TEXT, false);
+    }
+
+    /** Menang/kalah: papan digelapkan, plat hasil (judul, alasan, skor, sisa waktu, nyawa), tombol utama. */
+    private void drawResult(Graphics2D g, boolean win) {
+        g.setColor(new Color(10, 6, 8, 185));
+        g.fillRect(0, 0, BOARD_W, BOARD_H);
+        Rectangle r = RESULT_PANEL;
+        int cx = r.x + r.width / 2;
+        Ui.plate(g, r.x, r.y, r.width, r.height);
+        g.setFont(Ui.display(52f));
+        Ui.textCentered(g, win ? "MENANG!" : "KALAH", cx, r.y + 70, win ? Ui.GOLD : Ui.DANGER, false);
+        g.setFont(Ui.body(16f));
+        int seconds = (int) Math.ceil(game.getTimeLeft());
+        String reason = win ? "Hades tumbang dan kamu keluar dari Red Mountain."
+                : seconds <= 0 ? "Waktu habis sebelum kamu mencapai pintu keluar."
+                : "Nyawa habis. Coba atur jarak dari ledakan dan lava.";
+        Ui.textCentered(g, reason, cx, r.y + 102, Ui.TEXT_DIM, false);
+
+        // statistik: skor, sisa waktu, nyawa (dua pemain: "2 / 0")
+        int sy = r.y + 124;
+        int scoreW = 184;
+        int smallW = (r.width - 2 * 40 - scoreW - 2 * 12) / 2;
+        int sx = r.x + 40;
+        stat(g, sx, sy, scoreW, "SKOR", String.valueOf(game.getScore().getScore()), Ui.GOLD);
+        stat(g, sx + scoreW + 12, sy, smallW, "SISA WAKTU", Ui.clock(seconds), Ui.TEXT);
+        StringBuilder lives = new StringBuilder();
+        for (Player p : game.getPlayers()) {
+            lives.append(lives.length() == 0 ? "" : " / ").append(p.getLives());
+        }
+        stat(g, sx + scoreW + smallW + 24, sy, smallW, "NYAWA", lives.toString(), Ui.TEXT);
+
+        // tombol utama: menang -> menu, kalah -> coba lagi
+        Rectangle b = RESULT_BUTTON;
+        Ui.button(g, b, Ui.State.FOCUSED);
+        String key = win ? "M" : "R";
+        String label = win ? "KEMBALI KE MENU" : "COBA LAGI";
+        g.setFont(Ui.display(24f));
+        int lw = g.getFontMetrics().stringWidth(label);
+        int start = b.x + (b.width - (24 + 12 + lw)) / 2;
+        int kw = Ui.keycap(g, start, b.y + b.height / 2 - 1, key, true);
+        g.setFont(Ui.display(24f));
+        Ui.text(g, label, start + kw + 12, b.y + 34, Ui.TEXT, false);
+
+        // pilihan kedua: kebalikan dari tombol utama
+        int ly = b.y + b.height + 30;
+        legend(g, r.x + 150, ly, win ? "R" : "M", win ? "Main lagi" : "Menu utama");
+    }
+
+    private static void stat(Graphics2D g, int x, int y, int w, String label, String value, Color color) {
+        Ui.inset(g, x, y, w, 64);
+        g.setFont(Ui.display(13f));
+        Ui.text(g, label, x + 12, y + 20, Ui.TEXT_DIM, false);
+        g.setFont(Ui.display(30f));
+        Ui.textRight(g, value, x + w - 12, y + 52, color, false);
     }
 
     // ---------------- nama sprite ----------------
