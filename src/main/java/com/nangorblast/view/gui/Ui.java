@@ -219,6 +219,25 @@ final class Ui {
         }
     }
 
+    /** Memecah teks menjadi beberapa baris agar tidak lebih lebar dari width. */
+    static java.util.List<String> wrap(Graphics2D g, String s, int width) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : s.split(" ")) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (g.getFontMetrics().stringWidth(test) > width && line.length() > 0) {
+                lines.add(line.toString());          // baris penuh: simpan, mulai baris baru
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(test);      // masih muat: tambahkan kata
+            }
+        }
+        if (line.length() > 0) {
+            lines.add(line.toString());
+        }
+        return lines;
+    }
+
     /** Panah pixel ke kanan: penanda pilihan aktif. */
     static void pointer(Graphics2D g, int x, int cy, Color c) {
         Graphics2D p = (Graphics2D) g.create();

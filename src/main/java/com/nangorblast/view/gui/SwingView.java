@@ -59,7 +59,7 @@ public class SwingView implements GameView {
 
     private void build(Game game, MainMenu menu, AtomicBoolean running) {
         root.add(new MenuPanel(sprites, menu), MENU);
-        root.add(new PlaceholderPanel("HOW TO PLAY"), HOW_TO);
+        root.add(new HowToPanel(sprites), HOW_TO);
         root.add(new GamePanel(sprites, game), GAME);
         frame.setContentPane(root);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
