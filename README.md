@@ -112,7 +112,7 @@ Proyek menggunakan arsitektur MVC agar tampilan CLI dapat diganti GUI tanpa meng
 | B01 | GUI (Swing) | Syaamil | 🟨 Sedang dikerjakan |
 | B02 | Bomb Kick | Visakha | ✅ Selesai |
 | B03 | Map Maker | Melisa | 🟨 Validasi, simpan & muat selesai; tampilan belum |
-| B04 | Local Multiplayer | Farel | ✅ Selesai |
+| B04 | Local Multiplayer | Farel | ⬜ Belum |
 | B05 | Design Pattern | Semua | 🟨 Sedang dikerjakan |
 
 Keterangan: ⬜ Belum · 🟨 Sedang dikerjakan · ✅ Selesai
